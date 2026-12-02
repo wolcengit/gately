@@ -15,6 +15,7 @@ import (
 	"errors"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -58,7 +59,7 @@ type Account struct {
 	TokenTTLHours int    `json:"tokenTTLHours"`
 	// TOTPSecret 非空表示已启用两步验证
 	TOTPSecret string `json:"totpSecret,omitempty"`
-	// Users 是管理员创建的附加账号（目前只有只读角色），主账号之外使用
+	// Users 是管理员创建的附加账号（普通账户，各自按授权访问模块），主账号之外使用
 	Users []User `json:"users,omitempty"`
 	// Passkeys 是管理员注册的 Passkey（仅公钥）
 	Passkeys []webauthn.Credential `json:"passkeys,omitempty"`
@@ -91,21 +92,48 @@ const maxRevoked = 1024
 const (
 	// RoleAdmin 拥有全部权限（主账号与第三方登录）
 	RoleAdmin = "admin"
-	// RoleReadonly 只能查看，不能修改配置、读取密钥或进行任何写操作
+	// RoleUser 是管理员创建的附加账号：只能管理或查看被授权（Scopes）的模块
+	RoleUser = "user"
+	// RoleReadonly 是升级前只读账号的角色值，仅用于兼容旧配置与已签发的令牌；
+	// 读取时一律归一化为 RoleUser，并按“全部模块只读”授权
 	RoleReadonly = "readonly"
 )
+
+// normalizeRole 把旧版只读角色归一化为普通账户。
+func normalizeRole(role string) string {
+	if role == RoleReadonly {
+		return RoleUser
+	}
+	return role
+}
 
 // User 是附加账号。
 type User struct {
 	Username     string `json:"username"`
 	PasswordHash string `json:"passwordHash"`
 	Role         string `json:"role"`
+	// Scopes 是账号被授权的权限域，格式与 API 令牌相同（"<模块>:<read|write>"、"*:read"、"*"）。
+	// 旧版账号没有该字段（nil），按 RoleReadonly 归一化为全部模块只读；
+	// 新账号的空切片表示未授权任何模块，与旧账号区分。
+	Scopes []string `json:"scopes"`
+}
+
+// userScopes 返回账号实际生效的授权。
+func userScopes(u User) []string {
+	if len(u.Scopes) > 0 {
+		return slices.Clone(u.Scopes)
+	}
+	if u.Role == RoleReadonly {
+		return []string{"*:read"}
+	}
+	return nil
 }
 
 // Identity 是令牌验证通过后的身份。
 type Identity struct {
-	User string
-	Role string
+	User   string
+	Role   string
+	Scopes []string
 }
 
 type failState struct {
@@ -339,7 +367,7 @@ func (m *Manager) Login(ip, username, password string, code ...string) (string, 
 		// 不是主账号时查找附加账号；找不到则仍用主账号哈希执行一次 bcrypt，避免通过耗时判断用户名是否存在
 		for _, u := range acc.Users {
 			if subtle.ConstantTimeCompare([]byte(username), []byte(u.Username)) == 1 {
-				hash, role, userOK = u.PasswordHash, u.Role, true
+				hash, role, userOK = u.PasswordHash, normalizeRole(u.Role), true
 				break
 			}
 		}
@@ -351,7 +379,7 @@ func (m *Manager) Login(ip, username, password string, code ...string) (string, 
 	}
 	// 两步验证只作用于主账号
 	if role != RoleAdmin {
-		// 附加账号登录成功不清除失败计数：否则持有只读账号的人可以在每次猜测管理员密码之间登录一次来清零计数，
+		// 附加账号登录成功不清除失败计数：否则持有普通账户的人可以在每次猜测管理员密码之间登录一次来清零计数，
 		// 从而无限次爆破
 		pending = true
 		exp := m.now().Add(time.Duration(acc.TokenTTLHours) * time.Hour)
@@ -565,9 +593,10 @@ func (m *Manager) Identify(token string) (Identity, bool) {
 		}
 		return Identity{User: pl.User, Role: RoleAdmin}, true
 	}
+	role := normalizeRole(pl.Role)
 	for _, u := range acc.Users {
-		if u.Username == pl.User && u.Role == pl.Role && pl.Ver == hashVersion(u.PasswordHash) {
-			return Identity{User: u.Username, Role: u.Role}, true
+		if u.Username == pl.User && normalizeRole(u.Role) == role && pl.Ver == hashVersion(u.PasswordHash) {
+			return Identity{User: u.Username, Role: role, Scopes: userScopes(u)}, true
 		}
 	}
 	return Identity{}, false
@@ -608,7 +637,7 @@ func (m *Manager) Revoke(token string) error {
 		}
 	}
 	if ident.Role != RoleAdmin && len(kept) >= maxRevoked/2 {
-		// 只读账号登出只占用一半容量：否则只读账号反复登录、登出即可填满列表，触发下面的提升纪元把管理员全部踢下线。
+		// 普通账户登出只占用一半容量：否则普通账户反复登录、登出即可填满列表，触发下面的提升纪元把管理员全部踢下线。
 		// 超出时不记录，该只读令牌照常到期失效
 		return nil
 	}
@@ -666,6 +695,50 @@ func RoleFromContext(ctx context.Context) string {
 
 type scopeKey struct{}
 
+// userScopeKey 是普通账户授权的上下文键：与 API 令牌的 scopeKey 分开，
+// 避免 auth.IsToken 把普通账户会话误判为令牌。
+type userScopeKey struct{}
+
+// WithUserScopes 把普通账户的模块授权写入上下文，供 Allowed 与 roleGuard 使用。
+func WithUserScopes(ctx context.Context, scopes []string) context.Context {
+	return context.WithValue(ctx, userScopeKey{}, scopes)
+}
+
+// UserScopesFromContext 返回中间件写入的普通账户授权；管理员与 API 令牌返回 nil。
+func UserScopesFromContext(ctx context.Context) []string {
+	s, _ := ctx.Value(userScopeKey{}).([]string)
+	return s
+}
+
+// MatchScopes 判断授权列表 scopes 是否满足所需权限 need。
+// need 形如 "portforward:read"，以逗号分隔的多个权限须全部具备；
+// "*" 匹配全部，"*:read" 匹配全部读权限，写权限包含读权限。
+// need 必须是具体的模块权限，Any / Denied 由调用方（apitoken.Match、roleGuard）处理。
+func MatchScopes(scopes []string, need string) bool {
+	if strings.Contains(need, ",") {
+		for _, one := range strings.Split(need, ",") {
+			if !MatchScopes(scopes, one) {
+				return false
+			}
+		}
+		return true
+	}
+	mod, level, _ := strings.Cut(need, ":")
+	for _, s := range scopes {
+		if s == "*" {
+			return true
+		}
+		sm, sl, ok := strings.Cut(s, ":")
+		if !ok || (sm != "*" && sm != mod) {
+			continue
+		}
+		if sl == "write" || sl == level {
+			return true
+		}
+	}
+	return false
+}
+
 // WithScopeCheck 把 API 令牌的权限判定函数写入上下文，供 Allowed 使用。
 func WithScopeCheck(ctx context.Context, check func(need string) bool) context.Context {
 	return context.WithValue(ctx, scopeKey{}, check)
@@ -679,16 +752,19 @@ func IsToken(ctx context.Context) bool {
 }
 
 // Allowed 判断当前请求的身份是否具备权限 need（格式同 API 令牌权限，如 "docker:write"），
-// 用于在同一接口内按权限决定是否返回敏感字段。API 令牌按自身权限判定；
-// 登录会话中管理员具备全部权限、只读账号只具备读权限；上下文中没有身份时一律视为无权限。
+// 用于在同一接口内按权限决定是否返回敏感字段。API 令牌按自身权限判定；普通账户按账号授权判定；
+// 登录会话中管理员具备全部权限；上下文中没有身份时一律视为无权限。
 func Allowed(ctx context.Context, need string) bool {
 	if check, ok := ctx.Value(scopeKey{}).(func(string) bool); ok {
 		return check(need)
 	}
+	if scopes, ok := ctx.Value(userScopeKey{}).([]string); ok {
+		return MatchScopes(scopes, need)
+	}
 	switch RoleFromContext(ctx) {
 	case RoleAdmin:
 		return true
-	case RoleReadonly:
+	case RoleReadonly: // 兼容未注入授权的老调用路径
 		return strings.HasSuffix(need, ":read")
 	}
 	return false
@@ -725,6 +801,10 @@ func (m *Manager) Require(next http.Handler) http.Handler {
 		}
 		ctx := context.WithValue(r.Context(), ctxKey{}, user)
 		ctx = context.WithValue(ctx, roleKey{}, id.Role)
+		// 普通账户的授权写入上下文：每次请求都从当前账号读取，管理员调整授权后无需重新登录即生效
+		if id.Role == RoleUser {
+			ctx = WithUserScopes(ctx, id.Scopes)
+		}
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -932,23 +1012,25 @@ const maxUsers = 20
 
 // UserView 是附加账号的对外信息（不含密码哈希）。
 type UserView struct {
-	Username string `json:"username"`
-	Role     string `json:"role"`
+	Username string   `json:"username"`
+	Role     string   `json:"role"`
+	Scopes   []string `json:"scopes"`
 }
 
-// Users 返回全部附加账号。
+// Users 返回全部附加账号及其授权（旧版只读账号显示为普通账户 + 全部模块只读）。
 func (m *Manager) Users() []UserView {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := make([]UserView, 0, len(m.acc.Users))
 	for _, u := range m.acc.Users {
-		out = append(out, UserView{Username: u.Username, Role: u.Role})
+		out = append(out, UserView{Username: u.Username, Role: normalizeRole(u.Role), Scopes: append([]string{}, userScopes(u)...)})
 	}
 	return out
 }
 
-// AddUser 创建只读账号。
-func (m *Manager) AddUser(username, password string) error {
+// AddUser 创建普通账号。不传 scopes 时默认授予全部模块只读（与升级前的只读账号一致），
+// 管理员可在创建后按模块调整授权；传空切片表示不授权任何模块。
+func (m *Manager) AddUser(username, password string, scopes ...[]string) error {
 	username = strings.TrimSpace(username)
 	if username == "" || len(username) > 64 || strings.ContainsAny(username, "\r\n\t") {
 		return errors.New("用户名无效")
@@ -973,8 +1055,12 @@ func (m *Manager) AddUser(username, password string) error {
 	if err != nil {
 		return err
 	}
+	granted := []string{"*:read"}
+	if len(scopes) > 0 {
+		granted = append([]string{}, scopes[0]...)
+	}
 	next := m.acc
-	next.Users = append(append([]User{}, m.acc.Users...), User{Username: username, PasswordHash: string(hash), Role: RoleReadonly})
+	next.Users = append(append([]User{}, m.acc.Users...), User{Username: username, PasswordHash: string(hash), Role: RoleUser, Scopes: granted})
 	if err := m.save(next); err != nil {
 		return err
 	}
@@ -998,6 +1084,28 @@ func (m *Manager) SetUserPassword(username, password string) error {
 	for i := range next.Users {
 		if next.Users[i].Username == username {
 			next.Users[i].PasswordHash = string(hash)
+			if err := m.save(next); err != nil {
+				return err
+			}
+			m.acc = next
+			return nil
+		}
+	}
+	return ErrUserNotFound
+}
+
+// SetUserScopes 修改普通账号的模块授权。授权保存在账号里，每次请求校验令牌时重新读取，
+// 因此改动对已登录会话立即生效，无需重置密码或让对方重新登录。
+func (m *Manager) SetUserScopes(username string, scopes []string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	next := m.acc
+	next.Users = append([]User{}, m.acc.Users...)
+	for i := range next.Users {
+		if next.Users[i].Username == username {
+			// 归一化旧账号，避免之后仍按“全部模块只读”解释
+			next.Users[i].Role = RoleUser
+			next.Users[i].Scopes = append([]string{}, scopes...)
 			if err := m.save(next); err != nil {
 				return err
 			}

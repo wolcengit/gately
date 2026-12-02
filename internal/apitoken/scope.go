@@ -3,6 +3,8 @@ package apitoken
 import (
 	"net/http"
 	"strings"
+
+	"github.com/wangwanjie/gately/internal/auth"
 )
 
 // 权限格式为 "<模块>:<read|write>"，写权限包含读权限。
@@ -168,6 +170,7 @@ func wolTerminalScope(method, tail string) string {
 }
 
 // Match 判断令牌权限列表 scopes 是否满足所需权限 need。
+// 与普通账户的授权共用 auth.MatchScopes，避免两套判定规则出现偏差。
 func Match(scopes []string, need string) bool {
 	if need == Any {
 		return true
@@ -175,28 +178,7 @@ func Match(scopes []string, need string) bool {
 	if need == Denied {
 		return false
 	}
-	if strings.Contains(need, ",") {
-		for _, one := range strings.Split(need, ",") {
-			if !Match(scopes, one) {
-				return false
-			}
-		}
-		return true
-	}
-	mod, level, _ := strings.Cut(need, ":")
-	for _, s := range scopes {
-		if s == "*" {
-			return true
-		}
-		sm, sl, ok := strings.Cut(s, ":")
-		if !ok || (sm != "*" && sm != mod) {
-			continue
-		}
-		if sl == LevelWrite || sl == level {
-			return true
-		}
-	}
-	return false
+	return auth.MatchScopes(scopes, need)
 }
 
 // ValidScope 判断单个权限字符串的格式与模块是否有效，modules 为全部可用权限域。
