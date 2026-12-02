@@ -9,7 +9,7 @@
   "logoutTitle": "Abmelden",
   "logoutConfirm": "Möchten Sie sich wirklich abmelden?",
   "logoutOk": "Abmelden",
-  "readonlyBadge": "Nur lesen",
+  "userBadge": "Benutzer",
   "update": {
     "available": "Gately {latest} ist verfügbar (aktuell {current})",
     "securityAdvisories": "Die aktuelle Version {current} ist von veröffentlichten Sicherheitsproblemen betroffen ({count}). Bitte so bald wie möglich auf {latest} aktualisieren",

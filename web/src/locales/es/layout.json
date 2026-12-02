@@ -9,7 +9,7 @@
   "logoutTitle": "Cerrar sesión",
   "logoutConfirm": "¿Seguro que quieres cerrar sesión?",
   "logoutOk": "Cerrar sesión",
-  "readonlyBadge": "Solo lectura",
+  "userBadge": "Usuario",
   "update": {
     "available": "Gately {latest} disponible (actual {current})",
     "securityAdvisories": "La versión actual {current} está afectada por problemas de seguridad publicados ({count}). Actualiza a {latest} lo antes posible",

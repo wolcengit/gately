@@ -9,7 +9,7 @@
   "logoutTitle": "Sair",
   "logoutConfirm": "Tem certeza de que deseja sair?",
   "logoutOk": "Sair",
-  "readonlyBadge": "Somente leitura",
+  "userBadge": "Usuário",
   "update": {
     "available": "Gately {latest} disponível (atual {current})",
     "securityAdvisories": "A versão atual {current} é afetada por problemas de segurança publicados ({count}). Atualize para {latest} o quanto antes",

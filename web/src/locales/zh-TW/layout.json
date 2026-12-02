@@ -9,7 +9,7 @@
   "logoutTitle": "登出",
   "logoutConfirm": "確定要登出目前帳號嗎？",
   "logoutOk": "登出",
-  "readonlyBadge": "唯讀",
+  "userBadge": "一般帳號",
   "update": {
     "available": "發現新版本 {latest}（目前 {current}）",
     "securityAdvisories": "目前版本 {current} 受已公開的安全問題影響（{count} 個），請盡快升級到 {latest}",

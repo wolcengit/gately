@@ -9,7 +9,7 @@
   "logoutTitle": "ログアウト",
   "logoutConfirm": "ログアウトしてもよろしいですか？",
   "logoutOk": "ログアウト",
-  "readonlyBadge": "読み取り専用",
+  "userBadge": "一般アカウント",
   "update": {
     "available": "新しいバージョン {latest} があります（現在 {current}）",
     "securityAdvisories": "現在のバージョン {current} は公開済みのセキュリティ問題（{count} 件）の影響を受けます。できるだけ早く {latest} にアップグレードしてください",

@@ -9,7 +9,7 @@
   "logoutTitle": "로그아웃",
   "logoutConfirm": "로그아웃하시겠습니까?",
   "logoutOk": "로그아웃",
-  "readonlyBadge": "읽기 전용",
+  "userBadge": "일반 계정",
   "update": {
     "available": "새 버전 {latest} 이(가) 있습니다 (현재 {current})",
     "securityAdvisories": "현재 버전 {current} 이(가) 공개된 보안 문제({count}건)의 영향을 받습니다. 가능한 한 빨리 {latest}(으)로 업그레이드하세요",

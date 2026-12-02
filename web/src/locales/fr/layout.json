@@ -9,7 +9,7 @@
   "logoutTitle": "Déconnexion",
   "logoutConfirm": "Voulez-vous vraiment vous déconnecter ?",
   "logoutOk": "Se déconnecter",
-  "readonlyBadge": "Lecture seule",
+  "userBadge": "Utilisateur",
   "update": {
     "available": "Gately {latest} est disponible (actuelle {current})",
     "securityAdvisories": "La version actuelle {current} est concernée par des problèmes de sécurité publiés ({count}). Mettez à jour vers {latest} dès que possible",

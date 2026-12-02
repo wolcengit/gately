@@ -37,7 +37,7 @@ export const settingsFeatures: FeatureDef[] = [
   { anchor: 'sec-twofactor', titleKey: 'settings.totp.title', tab: 'account', keywords: '两步验证 双重验证 二次验证 动态口令 验证码 谷歌验证器 2fa totp otp authenticator mfa' },
   { anchor: 'sec-sessions', titleKey: 'settings.sessions.title', tab: 'account', keywords: '会话 退出登录 登出 其他设备 踢下线 session logout sign out' },
   { anchor: 'sec-passkey', titleKey: 'passkey.title', tab: 'account', keywords: '通行密钥 密钥 指纹 面容 人脸 生物识别 免密登录 无密码 webauthn fido fido2 touch id face id biometric passwordless' },
-  { anchor: 'sec-readonly', titleKey: 'users.title', tab: 'account', keywords: '只读用户 只读 访客账号 子账号 观察者 readonly read-only viewer' },
+  { anchor: 'sec-users', titleKey: 'users.title', tab: 'account', keywords: '普通账户 子账号 访客账号 授权 模块权限 查看 管理 user account scopes permission viewer' },
   { anchor: 'sec-loginprotect', titleKey: 'settings.loginProtect.title', tab: 'account', keywords: '防爆破 暴力破解 锁定 失败次数 登录失败 会话有效期 登录有效期 失败预算 陌生地址 brute force lockout login limit session timeout' },
   { anchor: 'sec-thirdlogin', titleKey: 'settings.thirdLogin.title', tab: 'account', keywords: '第三方登录 单点登录 oauth oidc github google 微信 sso social login' },
   // ---- API ----

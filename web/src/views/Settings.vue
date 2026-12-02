@@ -121,7 +121,7 @@
 
         <PasskeyManager @changed="loadSecurity" />
 
-        <ReadonlyUsers />
+        <AccountUsers />
 
         <div v-if="form" id="sec-loginprotect" class="g-card">
           <div class="g-card-head">
@@ -597,7 +597,7 @@ import SecurityCenter from '../components/SecurityCenter.vue'
 import PasswordStrength from '../components/PasswordStrength.vue'
 import { fixTarget } from '../security'
 import { loadSecurity } from '../composables/useSecurity'
-import ReadonlyUsers from '../components/ReadonlyUsers.vue'
+import AccountUsers from '../components/AccountUsers.vue'
 import OAuthProviders from '../components/OAuthProviders.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import SaveBar from '../components/SaveBar.vue'
@@ -1378,7 +1378,7 @@ async function startHold() {
   }
 }
 
-// 当前访问路径：读取失败（例如只读账号）时不显示
+// 当前访问路径：读取失败（例如普通账户）时不显示
 const accessPath = ref<AccessPath>()
 async function loadAccessPath() {
   try {

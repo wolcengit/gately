@@ -9,7 +9,7 @@
   "logoutTitle": "Выход",
   "logoutConfirm": "Вы действительно хотите выйти?",
   "logoutOk": "Выйти",
-  "readonlyBadge": "Только чтение",
+  "userBadge": "Пользователь",
   "update": {
     "available": "Доступна Gately {latest} (текущая {current})",
     "securityAdvisories": "Текущая версия {current} подвержена опубликованным проблемам безопасности ({count}). Как можно скорее обновитесь до {latest}",
