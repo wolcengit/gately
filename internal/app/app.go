@@ -268,6 +268,8 @@ func New(opts Options) (_ *App, err error) {
 	a.auth = auth.NewManager(acc, func(acc auth.Account) error {
 		return store.Save(accountName, acc)
 	})
+	// LDAP 配置保存在 settings.json，注入后 xxx@yyyy 账户的登录验证按目录服务执行
+	a.auth.SetLDAP(a.settings.LDAP)
 	if err := a.auth.SetBootstrapPassword(opts.InitialPassword); err != nil {
 		return nil, err
 	}
@@ -423,7 +425,7 @@ func (a *App) Handler() http.Handler {
 	rec.add("PUT /api/system/settings", a.handlePutSettings, "")
 	// 查看第三方登录 Client Secret 明文，按登录方式标识索引；/api/system/settings 下的接口只允许登录会话访问，普通账户不可调用
 	rec.add("GET /api/system/settings/secrets", a.handleSettingsSecrets, "")
-	rec.docs["GET /api/system/settings/secrets"] = module.Doc{Summary: "查看第三方登录 Client Secret 明文", Resp: map[string]string{}}
+	rec.docs["GET /api/system/settings/secrets"] = module.Doc{Summary: "查看第三方登录 Client Secret 与 LDAP 服务账号密码明文", Resp: map[string]string{}}
 	rec.add("GET /api/system/info", a.handleSystemInfo, "")
 	rec.add("GET /api/system/storage", a.handleStorageUsage, "")
 	rec.add("GET /api/system/nettraffic", a.handleNetTraffic, "")

@@ -43,6 +43,8 @@ func (a *App) roleGuard(next http.Handler) http.Handler {
 type userRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+	// Auth 为 ldap 时创建 xxx@yyyy 格式的 LDAP 验证账户（不需要本地密码）；空或 local 为本地密码账户
+	Auth string `json:"auth"`
 	// Scopes 为创建时就指定的模块授权；不传该字段时默认为全部模块只读
 	Scopes []string `json:"scopes"`
 }
@@ -92,11 +94,24 @@ func (a *App) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 		}
 		granted = append(granted, scopes)
 	}
-	if err := a.auth.AddUser(req.Username, req.Password, granted...); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "%v", err)
+	// LDAP 账户除验证方式外与普通账户一致：同样的角色、授权与账号上限，只是不设置本地密码
+	switch req.Auth {
+	case "", auth.AuthLocal:
+		if err := a.auth.AddUser(req.Username, req.Password, granted...); err != nil {
+			httpx.Error(w, http.StatusBadRequest, "%v", err)
+			return
+		}
+		a.sysLogs.Add(logbuf.LevelInfo, "auth", fmt.Sprintf("已创建普通账户 %s", req.Username))
+	case auth.AuthLDAP:
+		if err := a.auth.AddLDAPUser(req.Username, granted...); err != nil {
+			httpx.Error(w, http.StatusBadRequest, "%v", err)
+			return
+		}
+		a.sysLogs.Add(logbuf.LevelInfo, "auth", fmt.Sprintf("已创建 LDAP 普通账户 %s", req.Username))
+	default:
+		httpx.Error(w, http.StatusBadRequest, "无效的认证方式 %q", req.Auth)
 		return
 	}
-	a.sysLogs.Add(logbuf.LevelInfo, "auth", fmt.Sprintf("已创建普通账户 %s", req.Username))
 	httpx.OK(w, a.auth.Users())
 }
 

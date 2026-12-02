@@ -118,6 +118,8 @@ type Settings struct {
 	MaxProcs  int `json:"maxProcs"`
 	// ThirdLogin 为管理界面的第三方登录（GitHub / Google / QQ / OIDC）
 	ThirdLogin thirdauth.LoginConfig `json:"thirdLogin"`
+	// LDAP 为 xxx@yyyy 格式普通账户的目录服务验证配置；不写入 account.json，随全局设置保存
+	LDAP auth.LDAPConfig `json:"ldap"`
 	// DisabledModules 为关闭的功能模块 ID：只加载配置，不启动服务、不提供管理接口，界面中隐藏；修改后重启生效。
 	// 采用关闭列表，升级后新增的模块默认开启
 	DisabledModules []string `json:"disabledModules"`
@@ -173,6 +175,7 @@ func (s *Settings) normalize() {
 		s.LogDir = filepath.Clean(s.LogDir)
 	}
 	s.ThirdLogin.Normalize()
+	s.LDAP.Normalize()
 	s.Language = i18n.Normalize(s.Language)
 	s.UILanguage = i18n.Normalize(s.UILanguage)
 	// 去空、去重并排序，便于比较是否变化
@@ -219,6 +222,9 @@ func (s *Settings) Validate() error {
 	}
 	if err := validateDeny(s); err != nil {
 		return err
+	}
+	if err := s.LDAP.Validate(); err != nil {
+		return fmt.Errorf("LDAP 配置无效: %w", err)
 	}
 	if s.MaxLoginFailures < 0 || s.MaxLoginFailures > 100 {
 		return errors.New("连续登录失败上限应在 1~100 之间")
@@ -371,6 +377,7 @@ func (a *App) viewSettings() settingsView {
 	s := a.settingsSnapshot()
 	s.LegacyAPIToken = ""
 	s.ThirdLogin = s.ThirdLogin.Masked()
+	s.LDAP = s.LDAP.Masked()
 	return settingsView{Settings: s, SessionHours: a.auth.TokenTTLHours(), RestartRequired: a.restartPending.Load(), GatewayAvailable: a.opts.GatewaySocket != "", Modules: a.moduleOptions()}
 }
 
@@ -378,9 +385,13 @@ func (a *App) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, a.viewSettings())
 }
 
-// handleSettingsSecrets 返回管理界面第三方登录的 Client Secret 明文，按登录方式标识索引（{"github": "密钥"}）。
+// handleSettingsSecrets 返回管理界面第三方登录的 Client Secret 与 LDAP 服务账号密码明文，
+// 按登录方式标识索引（{"github": "密钥", "ldapBindPassword": "密码"}）。
 func (a *App) handleSettingsSecrets(w http.ResponseWriter, r *http.Request) {
-	httpx.OK(w, a.settingsSnapshot().ThirdLogin.Secrets())
+	s := a.settingsSnapshot()
+	secrets := s.ThirdLogin.Secrets()
+	secrets["ldapBindPassword"] = s.LDAP.Secret()
+	httpx.OK(w, secrets)
 }
 
 func (a *App) handlePutSettings(w http.ResponseWriter, r *http.Request) {
@@ -390,6 +401,8 @@ func (a *App) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	next := req.Settings
+	// LDAP 服务账号密码在界面上是脱敏的，先还原已保存的值再校验
+	next.LDAP.KeepSecret(a.settingsSnapshot().LDAP.Secret())
 	if err := next.Validate(); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "%v", err)
 		return
@@ -441,6 +454,8 @@ func (a *App) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	a.settings = next
 	a.settingsMu.Unlock()
+	// LDAP 配置不随账号文件保存，注入到认证管理器后对后续登录立即生效
+	a.auth.SetLDAP(next.LDAP)
 	if restartRequired(old, next) {
 		a.restartPending.Store(true)
 	}
