@@ -802,7 +802,7 @@ func (a *App) wakeUpdateCheck() {
 // 距上次检查（成功或失败）不足 manualCheckMinGap 时直接返回上次结果，失败的结果同样返回 502，
 // 避免反复点击或脚本调用触发 GitHub 匿名接口的频率限制。
 func (a *App) handleCheckUpdate(w http.ResponseWriter, r *http.Request) {
-	// 只读账号与只有读权限的 API 令牌只返回上次检查的结果，不访问 GitHub：
+	// 普通账户与只有读权限的 API 令牌只返回上次检查的结果，不访问 GitHub：
 	// 否则它们反复调用会占用 GitHub 匿名接口的额度（每小时 60 次），挤掉自动检查与管理员的检查
 	if !auth.Allowed(r.Context(), apitoken.DomainStatus+":"+apitoken.LevelWrite) {
 		a.handleUpdateState(w, r)

@@ -469,7 +469,7 @@ func (a *App) entryValue(path string) string {
 func (a *App) ownAdminCookie(name, value string) bool {
 	switch name {
 	case auth.CookieName:
-		// 会话：本实例签发的有效会话（含只读账号）
+		// 会话：本实例签发的有效会话（含普通账户）
 		_, ok := a.auth.Identify(value)
 		return ok
 	case entryCookie:
@@ -621,7 +621,7 @@ func (a *App) setUILanguage(lang string) error {
 }
 
 // handleUILanguage 在管理员登录状态下切换界面语言时调用，记录新的界面语言。
-// 位于 /api/account 下：API 令牌与只读账号不能访问，只有管理员的界面语言影响服务端输出。
+// 位于 /api/account 下：API 令牌与普通账户不能访问，只有管理员的界面语言影响服务端输出。
 func (a *App) handleUILanguage(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Language string `json:"language"`

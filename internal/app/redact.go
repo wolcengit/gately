@@ -16,7 +16,7 @@ import (
 	"github.com/wangwanjie/gately/internal/crud"
 )
 
-// 只读身份（只读账号、只有 read 权限的 API 令牌）不能拿到凭据明文：
+// 没有写权限的身份（普通账户、只有 read 权限的 API 令牌）不能拿到凭据明文：
 // 站点共享用户的密码、分享链接令牌、自定义请求头里的 Authorization、Webhook 地址里的令牌等。
 // 管理员与具备对应模块写权限的令牌不受影响，仍可看到原值（与 /secrets 接口按写权限放行的规则一致）。
 
@@ -33,7 +33,7 @@ var secretKeys = map[string]bool{
 	"dashboardpwd": true, "consumerkey": true, "twofakey": true, "signingkey": true, "keypem": true, "authmarkerkey": true,
 }
 
-// opaqueKeys 是内容由用户自由填写、常夹带密钥的字段名（小写），只读身份一律看不到内容：
+// opaqueKeys 是内容由用户自由填写、常夹带密钥的字段名（小写），只有读权限的身份一律看不到内容：
 // 命令与脚本（如 curl -H 'Authorization: …'、mysql -p…）。
 var opaqueKeys = map[string]bool{"command": true, "script": true, "shutdowncommand": true}
 
@@ -286,7 +286,7 @@ func needsRedaction(r *http.Request) bool {
 	return !auth.Allowed(r.Context(), mod+":"+apitoken.LevelWrite)
 }
 
-// redactReadOnly 对只读身份的 JSON 响应做凭据脱敏，其他响应（下载、流、WebSocket）原样透传。
+// redactReadOnly 对只有读权限的身份的 JSON 响应做凭据脱敏，其他响应（下载、流、WebSocket）原样透传。
 func (a *App) redactReadOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !needsRedaction(r) {

@@ -522,7 +522,7 @@ func (m *Module) sendOnce(ch Channel, msg Message) error {
 
 // redactSecretErr 把错误信息中的渠道密钥替换为 ***。Telegram Bot Token、Bark 设备 Key、Server酱 SendKey 等
 // 放在请求地址里，连接失败时 *url.Error 会带出完整地址；错误信息会进入模块日志、投递记录、待补推队列
-// （GET /pending 与 notify/pending.json），只读账号与只有读权限的令牌也能看到。
+// （GET /pending 与 notify/pending.json），普通账户与只有读权限的令牌也能看到。
 func redactSecretErr(ch Channel, err error) error {
 	if err == nil || ch.Secret == "" {
 		return err

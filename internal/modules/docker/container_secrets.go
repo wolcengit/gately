@@ -11,7 +11,7 @@ import (
 )
 
 // 本文件处理容器详情中的敏感字段：环境变量、Command、Entrypoint 与启动参数常带有密码、令牌，
-// 没有 Docker 写权限的身份（只读账号、只读 API 令牌）看到的是脱敏值，明文需调用按写权限鉴权的
+// 没有 Docker 写权限的身份（只有读权限的账户、只读 API 令牌）看到的是脱敏值，明文需调用按写权限鉴权的
 // GET /containers/{id}/secrets（路径以 secrets 结尾，见 apitoken.Required）。
 
 // secretsScope 是查看容器敏感字段明文所需的权限。

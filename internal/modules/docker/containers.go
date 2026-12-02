@@ -495,7 +495,7 @@ func (m *Module) handleDetail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// 环境变量与启动命令常带有密码、令牌，没有 Docker 写权限（只读账号、只读令牌）时脱敏，
+	// 环境变量与启动命令常带有密码、令牌，没有 Docker 写权限（只有读权限的账户、只读令牌）时脱敏，
 	// 明文通过按写权限鉴权的 /containers/{id}/secrets 获取
 	if !canViewSecrets(r) {
 		maskDetailSecrets(&d)

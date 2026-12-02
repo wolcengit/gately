@@ -117,7 +117,8 @@ func (a *App) tokenPeek(r *http.Request) bool {
 	return a.tokens.Peek(bearerToken(r))
 }
 
-// requireAuth 接受 API 令牌或登录会话。令牌按路径与方法检查权限，账号与系统级接口永远拒绝令牌。
+// requireAuth 接受 API 令牌或登录会话。令牌按路径与方法检查权限，账号与系统级接口永远拒绝令牌；
+// 普通账户的授权由 auth.Require 写入上下文，随后由 roleGuard 判定。
 func (a *App) requireAuth(next http.Handler) http.Handler {
 	session := a.auth.Require(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

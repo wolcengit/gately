@@ -342,7 +342,7 @@ func (m *Module) Routes(r module.Router) {
 		httpx.OK(w, map[string]any{"settings": s, "running": running, "error": errMsg, "supported": supported})
 	})
 	// 查看本地用户密码明文，结果按用户名索引（{"用户名": "密码"}）；bcrypt 哈希的密码原样返回哈希。
-	// 路径含 secrets 片段，按写权限鉴权，只读账号与只读令牌无法调用
+	// 路径含 secrets 片段，按写权限鉴权，只有读权限的账户与只读令牌无法调用
 	r.HandleFunc("GET /settings/secrets", crud.SecretsHandler(&m.mu, func() map[string]string {
 		return userPasswords(m.settings.Users)
 	}))

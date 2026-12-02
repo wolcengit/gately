@@ -565,7 +565,7 @@ func (r *Registry) Passwords() map[string]string {
 }
 
 // HandleSecrets 返回查看共享用户密码明文的处理函数，结果同 Passwords。
-// 注册路径须以 /secrets 结尾，使其按写权限鉴权，只读账号与只读令牌无法调用。
+// 注册路径须以 /secrets 结尾，使其按写权限鉴权，只有读权限的账户与只读令牌无法调用。
 func (r *Registry) HandleSecrets() http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		httpx.OK(w, r.Passwords())

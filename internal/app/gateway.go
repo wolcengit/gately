@@ -238,7 +238,7 @@ func (a *App) learnGatewayOrigin(key string) {
 
 // learnGatewayLoginOrigin 在管理员用密码或 Passkey 登录成功后调用：请求经网关而来时把它的 Origin 记为已确认。
 // 能完成登录说明页面拿到了管理员密码或通过了 Passkey 的来源校验，不会是别的端口上的页面。
-// 只读账号登录、凭飞牛登录态登录（POST /api/login/fnos，不需要任何凭据）都不能据此确认来源。
+// 普通账户登录、凭飞牛登录态登录（POST /api/login/fnos，不需要任何凭据）都不能据此确认来源。
 func (a *App) learnGatewayLoginOrigin(r *http.Request) {
 	if _, viaGateway := gatewayPrefix(r); !viaGateway {
 		return
@@ -316,7 +316,7 @@ func (a *App) gatewayOriginHost(r *http.Request, path string) (host string, pres
 	switch fetchSite {
 	case "same-origin":
 		// 带着管理员会话时把来源记下来，之后不带 Sec-Fetch-Site 的请求（如 WebSocket 握手）按它判断。
-		// 只认管理员会话：只读账号的持有者可以不经浏览器自己构造请求头，不能让他替别的端口“确认”来源
+		// 只认管理员会话：普通账户的持有者可以不经浏览器自己构造请求头，不能让他替别的端口“确认”来源
 		if id, ok := a.auth.Identify(auth.TokenFromRequest(r)); ok && id.Role == auth.RoleAdmin {
 			a.learnGatewayOrigin(key)
 		}
@@ -510,7 +510,7 @@ func (a *App) gatewaySSOUser(r *http.Request) (string, bool) {
 	return user, user != ""
 }
 
-// gatewayAutoLogin 在没有有效会话时，为飞牛管理员签发 Gately 管理员会话。已有会话（含以只读账号登录）时保持不变。
+// gatewayAutoLogin 在没有有效会话时，为飞牛管理员签发 Gately 管理员会话。已有会话（含以普通账户登录）时保持不变。
 func (a *App) gatewayAutoLogin(w http.ResponseWriter, r *http.Request) {
 	user, ok := a.gatewaySSOUser(r)
 	if !ok {

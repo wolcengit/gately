@@ -212,7 +212,7 @@ WebDAV、FTP 与 SMB 共用一份「共享用户」，字段与各服务的本�
 
 #### HTTP 请求
 
-填写请求地址（`http://` 或 `https://`）、方法、请求头与请求体，响应状态码为 2xx 视为成功，响应内容显示在结果中。方法选「自动」时有请求体用 `POST`，否则用 `GET`；请求体以 `{` 或 `[` 开头且没有指定 `Content-Type` 时按 JSON 发送。凭据（如 `Authorization: Bearer …`）放在请求头中，只读账号看到的值被脱敏；日志中的地址不含查询参数。目标使用自签名证书时可打开「不校验证书」。
+填写请求地址（`http://` 或 `https://`）、方法、请求头与请求体，响应状态码为 2xx 视为成功，响应内容显示在结果中。方法选「自动」时有请求体用 `POST`，否则用 `GET`；请求体以 `{` 或 `[` 开头且没有指定 `Content-Type` 时按 JSON 发送。凭据（如 `Authorization: Bearer …`）放在请求头中，只有读权限的账户看到的值被脱敏；日志中的地址不含查询参数。目标使用自签名证书时可打开「不校验证书」。
 
 API 令牌新增、修改、复制设备或触发关机时，除 `wol:write` 外还需要 `webterminal:write`（SSH 方式能设置或执行经 SSH 连接运行的命令）；列出可选的 SSH 连接需要 `wol:read` 与 `webterminal:read`；查看客户端凭据（`GET /api/wol/devices/{key}/secrets`）与重新生成凭据（`POST /api/wol/devices/{key}/agent-token`）需要 `wol:write`。
 

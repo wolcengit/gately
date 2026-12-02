@@ -14,7 +14,7 @@ import (
 // 不能用来调用管理接口；后台会话令牌本身仍只发给后台所在的域名。
 //
 // 凭据绑定签发它的那一个后台会话令牌：登出（吊销）、退出所有设备（纪元变化）、修改密码（签名密钥轮换）、
-// 令牌过期，凭据随之立即失效；只读账号的会话不会产生凭据。
+// 令牌过期，凭据随之立即失效；只有读权限的账户的会话不会产生凭据。
 
 // bridgePayload 是桥接凭据的内容。
 type bridgePayload struct {
@@ -36,7 +36,7 @@ func bridgeMAC(secret string, p string) []byte {
 }
 
 // IssueBridge 为有效的管理员会话令牌签发桥接凭据，返回凭据与过期时间（与会话令牌相同）。
-// 令牌无效、已吊销或属于只读账号时 ok 为 false。
+// 令牌无效、已吊销或属于普通账户时 ok 为 false。
 func (m *Manager) IssueBridge(token string) (value string, exp time.Time, ok bool) {
 	id, found := m.Identify(token)
 	if !found || id.Role != RoleAdmin {

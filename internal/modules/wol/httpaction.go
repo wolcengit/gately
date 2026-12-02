@@ -20,7 +20,7 @@ type HTTPAction struct {
 	Method string `json:"method"`
 	// URL 为请求地址，只支持 http 与 https
 	URL string `json:"url"`
-	// Headers 为附加请求头，每项为“名称: 值”，凭据（如 Authorization）放在这里，只读账号看到的值会被脱敏
+	// Headers 为附加请求头，每项为“名称: 值”，凭据（如 Authorization）放在这里，只有读权限的账户看到的值会被脱敏
 	Headers []string `json:"headers"`
 	// Body 为请求体，可为空
 	Body string `json:"body"`

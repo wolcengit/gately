@@ -565,7 +565,7 @@ func (m *Module) bemfaRoutes(r module.Router) {
 		httpx.OK(w, bemfaView{Settings: s, Status: m.bemfa.Status()})
 	})
 	module.DocOf(r, "GET /bemfa", module.Doc{Summary: "巴法云接入设置与连接状态", Resp: bemfaView{}})
-	// 路径含 secrets 片段，按写权限鉴权，只读账号与只读令牌无法查看私钥
+	// 路径含 secrets 片段，按写权限鉴权，只有读权限的账户与只读令牌无法查看私钥
 	r.HandleFunc("GET /bemfa/secrets", crud.SecretsHandler(&m.mu, func() map[string]string {
 		return map[string]string{"uid": m.cfg.Bemfa.UID}
 	}))

@@ -423,7 +423,7 @@ func (a *App) logExportHandler(buf *logbuf.Buffer, name string) http.HandlerFunc
 		h.Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
-		// 只读身份看日志接口时，JSON 响应经 redactReadOnly 脱敏（消息中的地址凭据等）；
+		// 只有读权限的身份看日志接口时，JSON 响应经 redactReadOnly 脱敏（消息中的地址凭据等）；
 		// 导出不是 JSON、会绕过那一层，这里逐条做同样的脱敏，再按语言翻译
 		redact := needsRedaction(r)
 		prepare := func(e *logbuf.Entry) logbuf.Entry {

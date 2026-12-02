@@ -447,7 +447,7 @@ func parseAuthLine(line string) (url, code string) {
 	return url, code
 }
 
-// maskAuthLine 隐藏 netbird up 输出中的登录链接与设备码后再写入日志：日志对只读身份可见，
+// maskAuthLine 隐藏 netbird up 输出中的登录链接与设备码后再写入日志：日志对只有读权限的身份可见，
 // 拿到链接与设备码即可把本机登记到他人的 NetBird 网络；完整内容只通过状态接口提供给有写权限的身份。
 func maskAuthLine(line string) string {
 	line = proc.MaskURLPaths(line)

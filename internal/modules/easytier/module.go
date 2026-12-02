@@ -246,7 +246,7 @@ var secretLineRe = regexp.MustCompile(`(?i)^(\s*(?:network_secret|local_private_
 // tunErrRe 匹配 easytier-core 创建 TUN 网卡失败时的日志，例如 tun device error err=rust tun error Operation not permitted (os error 1)。
 var tunErrRe = regexp.MustCompile(`tun device error err=(.+)$`)
 
-// maskLine 在写入日志前隐藏启动配置里的密钥：日志对只读身份可见，网络密钥可让他人加入组网。
+// maskLine 在写入日志前隐藏启动配置里的密钥：日志对只有读权限的身份可见，网络密钥可让他人加入组网。
 func maskLine(line string) string {
 	return secretLineRe.ReplaceAllString(line, "${1}"+`"`+crud.SecretMask+`"`)
 }

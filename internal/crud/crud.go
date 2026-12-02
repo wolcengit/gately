@@ -57,7 +57,7 @@ type Collection[T any] struct {
 	// BeforeRemove 在删除前调用（持锁），返回错误时拒绝删除，例如条目仍被引用；可为 nil
 	BeforeRemove func(it *T) error
 	// Secrets 返回条目中被脱敏字段的明文（字段名 → 值），供管理界面“显示密码”使用；可为 nil。
-	// 接口路径含 secrets 片段，按写权限鉴权，只读账号与只读令牌无法调用
+	// 接口路径含 secrets 片段，按写权限鉴权，只有读权限的账户与只读令牌无法调用
 	Secrets func(it *T) map[string]string
 	// SecretsGuard 在查看密钥明文前调用（未持锁），返回 false 时已写入响应并拒绝，
 	// 例如 Web 终端要求先通过二次验证；可为 nil

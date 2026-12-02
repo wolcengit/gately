@@ -535,7 +535,7 @@ func (m *Module) Routes(r module.Router) {
 		s.OIDC = maskOIDC(s.OIDC)
 		httpx.OK(w, s)
 	})
-	// 查看被脱敏的密钥明文，路径含 secrets 片段，按写权限鉴权，只读账号与只读令牌无法调用。
+	// 查看被脱敏的密钥明文，路径含 secrets 片段，按写权限鉴权，只有读权限的账户与只读令牌无法调用。
 	// 共享用户密码与 OIDC 客户端密钥只保存 bcrypt 哈希，无法还原明文，不提供查看
 	r.HandleFunc("GET /settings/secrets/totp", crud.SecretsHandler(&m.mu, func() map[string]string {
 		return totpSecrets(m.cfg.Settings.AuthUsers)

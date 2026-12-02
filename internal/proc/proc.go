@@ -461,7 +461,7 @@ func classify(line string) (level string) {
 var loginURLRe = regexp.MustCompile(`(https?://[^/\s]+)(/\S*)?`)
 
 // MaskURLPaths 把一行输出中网址的路径与查询部分换成 ********，只保留协议与主机。
-// 用于 tailscale up、netbird up 等只会输出登录链接的命令：日志对只读身份可见，
+// 用于 tailscale up、netbird up 等只会输出登录链接的命令：日志对只有读权限的身份可见，
 // 登录链接（含设备码）可用于把本机登记到他人的网络，完整链接只通过需要写权限的状态接口提供。
 func MaskURLPaths(line string) string {
 	return loginURLRe.ReplaceAllStringFunc(line, func(u string) string {
