@@ -147,7 +147,7 @@ func TestDemoExecutionPoints(t *testing.T) {
 	}
 }
 
-// 访客一键进入得到只读会话，写操作得到清楚的提示。
+// 访客一键进入得到默认全部模块只读的普通账户会话，写操作得到清楚的提示。
 func TestDemoVisitorReadonly(t *testing.T) {
 	_, srv := newDemoApp(t, 0)
 	c := demoClient()
@@ -157,8 +157,9 @@ func TestDemoVisitorReadonly(t *testing.T) {
 	if code, body := doJSON(t, c, "POST", srv.URL+"/api/login/demo", nil); code != 200 {
 		t.Fatalf("一键进入失败 %d %s", code, body)
 	}
-	if code, body := doJSON(t, c, "GET", srv.URL+"/api/session", nil); code != 200 || !bytes.Contains(body, []byte(`"readonly"`)) {
-		t.Fatalf("应为只读会话 %d %s", code, body)
+	if code, body := doJSON(t, c, "GET", srv.URL+"/api/session", nil); code != 200 ||
+		!bytes.Contains(body, []byte(`"role":"user"`)) || !bytes.Contains(body, []byte(`"scopes":["*:read"]`)) {
+		t.Fatalf("应为普通账户的只读授权会话 %d %s", code, body)
 	}
 	// 演示数据有内容且运行状态为运行中
 	code, body := doJSON(t, c, "GET", srv.URL+"/api/portforward/rules", nil)

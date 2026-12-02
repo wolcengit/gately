@@ -17,22 +17,22 @@ import (
 	"github.com/wangwanjie/gately/internal/logbuf"
 )
 
-// 演示账号：只读，一键进入时由服务端使用，密码不需要告知访客。
+// 演示账号：默认全部模块只读的普通账户，一键进入时由服务端使用，密码不需要告知访客。
 const (
 	demoUsername = "demo"
 	demoPassword = "Visitor-Readonly-Tour-7391"
 )
 
-// setupDemo 在演示模式下确保存在名为 demo 的只读账号，并关闭演示中不可用的模块与 HTTPS 管理端口。
+// setupDemo 在演示模式下确保存在名为 demo 的普通账户，并关闭演示中不可用的模块与 HTTPS 管理端口。
 func (a *App) setupDemo() error {
 	if !demo.Enabled() {
 		// 演示账号的密码写在源码里、人人可知：同一配置目录曾以演示模式启动过时，
-		// 正常启动会留下一个任何人都能登录的只读账号，这里把仍使用该密码的演示账号删除
+		// 正常启动会留下一个任何人都能登录的普通账户，这里把仍使用该密码的演示账号删除
 		if a.auth.UserPasswordIs(demoUsername, demoPassword) {
 			if err := a.auth.DeleteUser(demoUsername); err != nil {
 				return err
 			}
-			a.sysLogs.Add(logbuf.LevelWarn, "auth", "已删除演示模式留下的只读账号 demo（其密码公开），当前未以演示模式运行")
+			a.sysLogs.Add(logbuf.LevelWarn, "auth", "已删除演示模式留下的普通账户 demo（其密码公开），当前未以演示模式运行")
 		}
 		return nil
 	}
@@ -141,7 +141,7 @@ func (a *App) handleDemoInfo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleDemoLogin 以只读演示账号登录，不需要密码；非演示模式下不存在这个入口。
+// handleDemoLogin 以默认全部模块只读的演示普通账户登录，不需要密码；非演示模式下不存在这个入口。
 func (a *App) handleDemoLogin(w http.ResponseWriter, r *http.Request) {
 	if !demo.Enabled() {
 		http.NotFound(w, r)

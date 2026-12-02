@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,14 +16,23 @@ import (
 	"github.com/wangwanjie/gately/internal/logbuf"
 )
 
-// roleGuard 限制只读账号：只允许需要读权限的接口，写操作与账号、令牌、备份等高危接口一律拒绝。
+// roleGuard 限制普通账户：按账号授权（Scopes）判定接口需要的模块读写权限，
+// 账号、令牌、备份、系统设置等不属于功能模块的接口一律拒绝（即使账户持有 "*" 授权也不能提权）。
 // 管理员与 API 令牌（自带权限范围，上下文中没有角色）不受影响。
 func (a *App) roleGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if auth.RoleFromContext(r.Context()) == auth.RoleReadonly {
+		if auth.RoleFromContext(r.Context()) == auth.RoleUser {
 			need := apitoken.Required(r.Method, r.URL.Path)
-			if need != apitoken.Any && (need == apitoken.Denied || !strings.HasSuffix(need, ":"+apitoken.LevelRead)) {
-				httpx.Error(w, http.StatusForbidden, "只读账号不能执行此操作")
+			switch {
+			case need == apitoken.Denied:
+				httpx.Error(w, http.StatusForbidden, "普通账户不能访问该接口")
+				return
+			case need == apitoken.Any:
+				// 会话信息与接口描述：任何已登录身份都可以读取
+			case need == apitoken.DomainStatus+":"+apitoken.LevelRead:
+				// 系统状态是管理界面的基础信息；模块列表由 handleStatus 按授权过滤后返回
+			case !auth.MatchScopes(auth.UserScopesFromContext(r.Context()), need):
+				httpx.Error(w, http.StatusForbidden, "账号未被授予此模块的权限")
 				return
 			}
 		}
@@ -33,6 +43,33 @@ func (a *App) roleGuard(next http.Handler) http.Handler {
 type userRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+	// Scopes 为创建时就指定的模块授权；不传该字段时默认为全部模块只读
+	Scopes []string `json:"scopes"`
+}
+
+// validUserScopes 校验账户授权：只接受当前构建中存在的权限域与合法的读写级别，
+// 去重排序后返回，避免保存畸形权限导致越权或界面无法回显。
+func (a *App) validUserScopes(scopes []string) ([]string, error) {
+	domains := map[string]bool{}
+	for _, d := range a.scopeDomains() {
+		domains[d.ID] = true
+	}
+	// 未编译进来的模块仍是合法的权限域：定制构建换回完整版时授权可继续使用
+	for _, m := range a.opts.Absent {
+		domains[m.ID] = true
+	}
+	out := make([]string, 0, len(scopes))
+	for _, raw := range scopes {
+		one := strings.TrimSpace(raw)
+		if !apitoken.ValidScope(one, domains) {
+			return nil, fmt.Errorf("无效的权限 %q", one)
+		}
+		if !slices.Contains(out, one) {
+			out = append(out, one)
+		}
+	}
+	slices.Sort(out)
+	return out, nil
 }
 
 func (a *App) handleUserList(w http.ResponseWriter, r *http.Request) {
@@ -45,11 +82,21 @@ func (a *App) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "%v", err)
 		return
 	}
-	if err := a.auth.AddUser(req.Username, req.Password); err != nil {
+	// 不传 scopes 时沿用 AddUser 的默认授权（全部模块只读），兼容旧版客户端
+	var granted [][]string
+	if req.Scopes != nil {
+		scopes, err := a.validUserScopes(req.Scopes)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, "%v", err)
+			return
+		}
+		granted = append(granted, scopes)
+	}
+	if err := a.auth.AddUser(req.Username, req.Password, granted...); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "%v", err)
 		return
 	}
-	a.sysLogs.Add(logbuf.LevelInfo, "auth", fmt.Sprintf("已创建只读账号 %s", req.Username))
+	a.sysLogs.Add(logbuf.LevelInfo, "auth", fmt.Sprintf("已创建普通账户 %s", req.Username))
 	httpx.OK(w, a.auth.Users())
 }
 
@@ -66,6 +113,38 @@ func (a *App) handleUserPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	a.sysLogs.Add(logbuf.LevelInfo, "auth", fmt.Sprintf("已重置账号 %s 的密码", name))
 	httpx.OK(w, map[string]bool{"ok": true})
+}
+
+// handleUserScopes 调整普通账户的模块授权。授权保存在账号中，校验令牌时每次重新读取，
+// 因此改动对该账户已登录的会话立即生效。
+func (a *App) handleUserScopes(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Scopes []string `json:"scopes"`
+	}
+	if err := httpx.ReadJSON(r, &req); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "%v", err)
+		return
+	}
+	scopes, err := a.validUserScopes(req.Scopes)
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, "%v", err)
+		return
+	}
+	name := r.PathValue("name")
+	if err := a.auth.SetUserScopes(name, scopes); err != nil {
+		a.userError(w, err)
+		return
+	}
+	detail := fmt.Sprintf("已修改账户 %s 的模块授权: %s", name, strings.Join(scopes, ", "))
+	a.audit.Record(audit.Entry{Actor: auth.UserFromContext(r.Context()), IP: httpx.ClientIP(r), Via: audit.Via(r),
+		Category: audit.CategoryChange, Method: r.Method, Path: r.URL.Path, Status: http.StatusOK, Detail: detail})
+	a.sysLogs.Add(logbuf.LevelInfo, "auth", detail)
+	httpx.OK(w, a.auth.Users())
+}
+
+// handleAccountScopes 列出可授予普通账户的权限域（与 API 令牌共用一套定义）。
+func (a *App) handleAccountScopes(w http.ResponseWriter, r *http.Request) {
+	httpx.OK(w, a.scopeDomains())
 }
 
 func (a *App) handleUserDelete(w http.ResponseWriter, r *http.Request) {

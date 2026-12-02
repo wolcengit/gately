@@ -776,11 +776,11 @@ func TestGlobalMetrics(t *testing.T) {
 	}
 }
 
-// 只读账号可查看但不能修改，也不能访问高危接口；重置密码或删除后会话失效
+// 默认授权（全部模块只读）的普通账户可查看但不能修改，也不能访问高危接口；重置密码或删除后会话失效
 func TestReadonlyUser(t *testing.T) {
 	_, srv, admin := loginApp(t)
 	if code, body := doJSON(t, admin, "POST", srv.URL+"/api/account/users", map[string]string{"username": "viewer", "password": "tide-Lamp-47-oak"}); code != 200 {
-		t.Fatalf("创建只读账号失败 %d %s", code, body)
+		t.Fatalf("创建普通账户失败 %d %s", code, body)
 	}
 	if code, _ := doJSON(t, admin, "POST", srv.URL+"/api/account/users", map[string]string{"username": "viewer", "password": "tide-Lamp-47-oak"}); code != 400 {
 		t.Fatalf("重复用户名应被拒绝，实际 %d", code)
@@ -788,13 +788,14 @@ func TestReadonlyUser(t *testing.T) {
 	jar, _ := cookiejar.New(nil)
 	ro := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if code, body := doJSON(t, ro, "POST", srv.URL+"/api/login", map[string]string{"username": "viewer", "password": "tide-Lamp-47-oak"}); code != 200 {
-		t.Fatalf("只读账号登录失败 %d %s", code, body)
+		t.Fatalf("普通账户登录失败 %d %s", code, body)
 	}
-	if code, body := doJSON(t, ro, "GET", srv.URL+"/api/session", nil); code != 200 || !bytes.Contains(body, []byte(`"readonly"`)) {
-		t.Fatalf("会话应返回只读角色: %d %s", code, body)
+	if code, body := doJSON(t, ro, "GET", srv.URL+"/api/session", nil); code != 200 ||
+		!bytes.Contains(body, []byte(`"role":"user"`)) || !bytes.Contains(body, []byte(`"scopes":["*:read"]`)) {
+		t.Fatalf("会话应返回普通账户角色与默认只读授权: %d %s", code, body)
 	}
 	if code, _ := doJSON(t, ro, "GET", srv.URL+"/api/portforward/rules", nil); code != 200 {
-		t.Fatalf("只读账号应能查看规则，实际 %d", code)
+		t.Fatalf("默认只读授权应能查看规则，实际 %d", code)
 	}
 	rule := map[string]any{"name": "x", "enable": false, "protocols": []string{"tcp4"}, "listenAddress": "127.0.0.1",
 		"listenPorts": strconv.Itoa(freeTCPPort(t)), "targetAddresses": []string{"127.0.0.1"}, "targetPorts": "80"}
@@ -805,7 +806,7 @@ func TestReadonlyUser(t *testing.T) {
 		{"GET", "/api/account/users"},
 		{"GET", "/api/tokens"},
 		{"POST", "/api/system/restart"},
-		// 只读账号不能查看密钥明文
+		// 只有读权限的账户不能查看密钥明文
 		{"GET", "/api/frp/clients/abc/secrets"},
 		{"GET", "/api/ddns/tasks/abc/secrets"},
 		// 批量启停、删除与站点批量操作属于写操作
@@ -818,10 +819,10 @@ func TestReadonlyUser(t *testing.T) {
 			body = rule
 		}
 		if code, _ := doJSON(t, ro, c.method, srv.URL+c.path, body); code != 403 {
-			t.Errorf("只读账号访问 %s %s 应返回 403，实际 %d", c.method, c.path, code)
+			t.Errorf("普通账户访问 %s %s 应返回 403，实际 %d", c.method, c.path, code)
 		}
 	}
-	// Web 服务访问日志的“后台用户”标记只认管理员会话，只读账号的 Cookie 不能用来隐藏请求
+	// Web 服务访问日志的“后台用户”标记只认管理员会话，普通账户的 Cookie 不能用来隐藏请求
 	u, _ := url.Parse(srv.URL)
 	tagged := func(c *http.Client) string {
 		req := httptest.NewRequest("GET", "/", nil)
@@ -831,7 +832,7 @@ func TestReadonlyUser(t *testing.T) {
 		return httpx.SessionUser(req)
 	}
 	if got := tagged(ro); got != "" {
-		t.Errorf("只读账号的会话不应标记为后台请求: %q", got)
+		t.Errorf("普通账户的会话不应标记为后台请求: %q", got)
 	}
 	if got := tagged(admin); got == "" {
 		t.Error("管理员会话应标记为后台请求")

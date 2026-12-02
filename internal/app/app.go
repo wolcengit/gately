@@ -296,7 +296,7 @@ func New(opts Options) (_ *App, err error) {
 			return ""
 		}
 		id, ok := a.auth.Identify(c.Value)
-		// 只认管理员会话：只读账号的 Cookie 一旦泄露，不能被用来给扫描流量打上“后台请求”标记、在默认视图中隐藏
+		// 只认管理员会话：普通账户的 Cookie 一旦泄露，不能被用来给扫描流量打上“后台请求”标记、在默认视图中隐藏
 		if !ok || id.Role != auth.RoleAdmin {
 			return ""
 		}
@@ -305,7 +305,7 @@ func New(opts Options) (_ *App, err error) {
 	// 站点反代到其他后端时只剥离本实例签发的后台 Cookie，后端是另一台 Gately 时它自己的会话、安全入口标记与
 	// 第三方登录随机数照常转发（见 webservice/admincookie.go）
 	httpx.SetOwnAdminCookieCheck(a.ownAdminCookie)
-	// 后台登录桥接：只有管理员会话（不含只读账号）才能签发，凭据绑定签发它的会话，登出或改密码后随之失效
+	// 后台登录桥接：只有管理员会话（不含普通账户）才能签发，凭据绑定签发它的会话，登出或改密码后随之失效
 	httpx.SetAdminBridge(func(r *http.Request) (string, time.Time) {
 		c, err := r.Cookie(auth.CookieName)
 		if err != nil || c.Value == "" {
@@ -408,7 +408,9 @@ func (a *App) Handler() http.Handler {
 	rec.add("GET /api/account/users", a.handleUserList, "")
 	rec.add("POST /api/account/users", a.handleUserCreate, "")
 	rec.add("PUT /api/account/users/{name}", a.handleUserPassword, "")
+	rec.add("PUT /api/account/users/{name}/scopes", a.handleUserScopes, "")
 	rec.add("DELETE /api/account/users/{name}", a.handleUserDelete, "")
+	rec.add("GET /api/account/scopes", a.handleAccountScopes, "")
 	rec.add("GET /api/account/totp", a.handleTOTPStatus, "")
 	rec.add("POST /api/account/totp/setup", a.handleTOTPSetup, "")
 	rec.add("POST /api/account/totp/enable", a.handleTOTPEnable, "")
@@ -419,7 +421,7 @@ func (a *App) Handler() http.Handler {
 	rec.add("POST /api/import/lucky", a.handleLuckyImport, "")
 	rec.add("GET /api/system/settings", a.handleGetSettings, "")
 	rec.add("PUT /api/system/settings", a.handlePutSettings, "")
-	// 查看第三方登录 Client Secret 明文，按登录方式标识索引；/api/system/settings 下的接口只允许登录会话访问，只读账号不可调用
+	// 查看第三方登录 Client Secret 明文，按登录方式标识索引；/api/system/settings 下的接口只允许登录会话访问，普通账户不可调用
 	rec.add("GET /api/system/settings/secrets", a.handleSettingsSecrets, "")
 	rec.docs["GET /api/system/settings/secrets"] = module.Doc{Summary: "查看第三方登录 Client Secret 明文", Resp: map[string]string{}}
 	rec.add("GET /api/system/info", a.handleSystemInfo, "")
@@ -721,7 +723,7 @@ func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, status, "%v", err)
 		return
 	}
-	// 先记录界面语言，随后的登录日志与通知即按该语言输出；只读账号的界面语言不影响服务端输出
+	// 先记录界面语言，随后的登录日志与通知即按该语言输出；普通账户的界面语言不影响服务端输出
 	if req.Username == a.auth.Username() {
 		a.rememberUILanguage(r)
 	}
@@ -782,8 +784,14 @@ func (a *App) handleSession(w http.ResponseWriter, r *http.Request) {
 	if role == auth.RoleAdmin {
 		issue = a.auth.PasswordIssue()
 	}
-	httpx.OK(w, map[string]any{"username": auth.UserFromContext(r.Context()), "role": role, "disabledModules": a.disabledModuleIDs(),
-		"absentModules": a.absentModuleIDs(), "defaultPassword": issue == "default", "passwordIssue": issue})
+	// scopes 为普通账户的模块授权，前端据此隐藏未授权的页面与写操作；管理员为空数组
+	scopes := auth.UserScopesFromContext(r.Context())
+	if scopes == nil {
+		scopes = []string{}
+	}
+	httpx.OK(w, map[string]any{"username": auth.UserFromContext(r.Context()), "role": role, "scopes": scopes,
+		"disabledModules": a.disabledModuleIDs(), "absentModules": a.absentModuleIDs(),
+		"defaultPassword": issue == "default", "passwordIssue": issue})
 }
 
 type moduleInfo struct {
@@ -797,6 +805,10 @@ type moduleInfo struct {
 func (a *App) handleStatus(w http.ResponseWriter, r *http.Request) {
 	mods := make([]moduleInfo, 0, len(a.modules))
 	for _, e := range a.modules {
+		// 只列出请求者有读权限的模块：普通账户看不到未授权模块的运行状态与摘要
+		if !auth.Allowed(r.Context(), e.mod.ID()+":"+apitoken.LevelRead) {
+			continue
+		}
 		info := moduleInfo{ID: e.mod.ID(), Title: e.mod.Title(), Enabled: e.enabled}
 		if sm, ok := e.mod.(module.Summarizer); ok && e.enabled {
 			info.Summary = sm.Summary()
@@ -833,7 +845,7 @@ func (a *App) handleStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 // hostForRequest 按请求者的权限过滤托管进程：概览接口只要求 status:read，而托管进程带有各模块的实例名称，
-// 只列出请求者有读权限的模块（API 令牌按自身权限，只读账号与管理员可读全部模块）。
+// 只列出请求者有读权限的模块（API 令牌与普通账户按自身授权，管理员可读全部模块）。
 func hostForRequest(r *http.Request, s sysstat.Snapshot) sysstat.Snapshot {
 	out := make([]sysstat.ManagedProcess, 0, len(s.Managed))
 	for _, m := range s.Managed {
@@ -1137,7 +1149,7 @@ func (a *App) logsHandler(buf *logbuf.Buffer) http.HandlerFunc {
 		}
 		entries := buf.QueryContext(r.Context(), since, before, limit, f)
 		// 这里直接按请求语言翻译好再返回：内存里的日志带着格式串，一次查表就能得到译文，
-		// 交给翻译中间件则只能拿到渲染后的文字、逐句整句匹配。只读身份的响应还要先脱敏再翻译，仍由中间件处理
+		// 交给翻译中间件则只能拿到渲染后的文字、逐句整句匹配。只有读权限的身份的响应还要先脱敏再翻译，仍由中间件处理
 		if lang != i18n.SourceLang && !needsRedaction(r) {
 			translateLogEntries(lang, entries)
 			i18n.SkipTranslation(r)
