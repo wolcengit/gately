@@ -147,6 +147,14 @@ curl -H "Authorization: Bearer gtl_xxxx" "http://localhost:16680/api/ddns/logs?l
 curl -H "Authorization: Bearer gtl_xxxx" "http://localhost:16680/api/ddns/logs?before=1200&limit=200"
 ```
 
+## LDAP 账户验证
+
+在「设置 → 账号与安全 → LDAP 账户验证」中配置目录服务后，可以创建 `xxx@yyyy` 格式的普通账户：`POST /api/account/users` 带 `auth=ldap`，不需要 `password`。登录 `POST /api/login` 时用该账户名与密码向 LDAP 服务器验证——先以服务账号（或匿名）按 `userFilter` 搜索用户 DN，再以该 DN 执行 simple bind；支持 `ldaps://` 与 `StartTLS`、自定义 CA 证书，过滤器中的账户名按 RFC 4515 转义。
+
+配置字段在 `PUT /api/system/settings` 的 `ldap` 对象中：`url`、`startTLS`、`skipVerify`、`caCert`、`bindDN` / `bindPassword`（服务账号，明文只在 `GET /api/system/settings/secrets` 返回）、`baseDN`、`userFilter`（默认 `(userPrincipalName={username})`，另支持 `{user}`、`{domain}` 占位符）、`timeoutSeconds`、`domain`（限定 `yyyy` 后缀）。配置保存后立即对后续登录生效，无需重启。
+
+除登录验证外，LDAP 账户与普通账户完全一致：角色 `user`、按 `scopes` 授权、未授权模块在界面中隐藏、会话与审计行为相同。Gately 不保存其密码，不能在界面中重置（`PUT /api/account/users/{name}` 返回 400），密码在目录服务中修改；关闭 LDAP 配置或目录服务不可用时该账户无法登录，也不会回退到本地密码。
+
 ## 响应语言
 
 接口按请求头 `Accept-Language` 的语言返回，没有该请求头时使用服务端语言（系统设置中的界面语言）。翻译只作用于程序生成的文字：错误响应、状态与日志、服务商与权限说明，以及配置数据中的 `error`、`lastError`、`details`、`warnings`、`message`、`title` 等说明字段。名称、备注、分组、命令、域名、记录值等用户填写的内容总是原样返回，读出后原样保存不会被改写。脚本需要中文提示时可加 `-H "Accept-Language: zh-CN"`。
