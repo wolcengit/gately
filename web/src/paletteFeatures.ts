@@ -40,6 +40,7 @@ export const settingsFeatures: FeatureDef[] = [
   { anchor: 'sec-users', titleKey: 'users.title', tab: 'account', keywords: '普通账户 子账号 访客账号 授权 模块权限 查看 管理 user account scopes permission viewer' },
   { anchor: 'sec-loginprotect', titleKey: 'settings.loginProtect.title', tab: 'account', keywords: '防爆破 暴力破解 锁定 失败次数 登录失败 会话有效期 登录有效期 失败预算 陌生地址 brute force lockout login limit session timeout' },
   { anchor: 'sec-thirdlogin', titleKey: 'settings.thirdLogin.title', tab: 'account', keywords: '第三方登录 单点登录 oauth oidc github google 微信 sso social login' },
+  { anchor: 'sec-ldap', titleKey: 'ldap.title', tab: 'account', keywords: 'ldap 目录服务 域控 ad xxx@yyyy 外部认证 用户验证 directory active directory 服务账号 过滤器' },
   // ---- API ----
   { anchor: 'sec-apitoken', titleKey: 'settings.apiToken.title', tab: 'api', keywords: '令牌 token 接口令牌 开放接口 密钥 api key 自动化 脚本' },
   // ---- 管理入口 ----

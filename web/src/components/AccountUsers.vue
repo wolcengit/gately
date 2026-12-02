@@ -7,7 +7,12 @@
     <div class="g-card-body">
       <p class="desc">{{ t('users.desc') }}</p>
       <el-table v-if="list.length" :data="list" size="small" class="gap">
-        <el-table-column :label="t('users.username')" prop="username" min-width="140" />
+        <el-table-column :label="t('users.username')" min-width="140">
+          <template #default="{ row }">
+            <span class="mono">{{ row.username }}</span>
+            <el-tag v-if="row.auth === 'ldap'" size="small" effect="plain" class="ldap-tag">{{ t('ldap.accountTag') }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column :label="t('users.role')" width="110">
           <template #default><el-tag size="small" effect="light">{{ t('users.user') }}</el-tag></template>
         </el-table-column>
@@ -19,7 +24,7 @@
             <el-tooltip :content="t('users.editScopes')" placement="top">
               <el-button text :icon="Pencil" :aria-label="t('users.editScopes')" @click="openScopes(row)" />
             </el-tooltip>
-            <el-tooltip :content="t('users.resetPassword')" placement="top">
+            <el-tooltip v-if="row.auth !== 'ldap'" :content="t('users.resetPassword')" placement="top">
               <el-button text :icon="KeyRound" :aria-label="t('users.resetPassword')" @click="resetPassword(row)" />
             </el-tooltip>
             <el-tooltip :content="t('common.delete')" placement="top">
@@ -41,11 +46,21 @@
     >
       <el-form label-position="top" @submit.prevent="submit">
         <template v-if="!editingUser">
-          <el-form-item :label="t('users.username')" required><el-input v-model="form.username" autocomplete="off" /></el-form-item>
-          <el-form-item :label="t('users.password')" required>
+          <el-form-item :label="t('ldap.accountMethod')">
+            <el-radio-group v-model="form.auth" size="small">
+              <el-radio-button value="local">{{ t('ldap.accountLocal') }}</el-radio-button>
+              <el-radio-button value="ldap" :disabled="!ldapEnabled">{{ t('ldap.accountLDAP') }}</el-radio-button>
+            </el-radio-group>
+            <div v-if="form.auth === 'ldap' && !ldapEnabled" class="form-help">{{ t('ldap.accountDisabledHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="t('users.username')" required>
+            <el-input v-model="form.username" autocomplete="off" :placeholder="form.auth === 'ldap' ? 'name@example.com' : ''" />
+          </el-form-item>
+          <el-form-item v-if="form.auth !== 'ldap'" :label="t('users.password')" required>
             <el-input v-model="form.password" type="password" show-password autocomplete="new-password" />
             <PasswordStrength :password="form.password" :username="form.username" />
           </el-form-item>
+          <el-alert v-else type="info" :closable="false" show-icon class="ldap-hint">{{ t('ldap.accountCreateHint') }}</el-alert>
         </template>
         <el-form-item :label="t('users.scopes')" required>
           <div class="perm">
@@ -109,12 +124,16 @@ interface UserItem {
   username: string
   role: string
   scopes: string[]
+  // 非空且为 ldap 时表示由目录服务验证，不能重置本地密码
+  auth?: string
 }
 
 const { t } = useI18n()
 const isMobile = useIsMobile()
 const list = ref<UserItem[]>([])
 const domains = ref<ScopeDomain[]>([])
+// 未启用 LDAP 验证时不允许创建 xxx@yyyy 账户，避免建出无法登录的账号
+const ldapEnabled = ref(false)
 const domainTitles = computed(() => {
   const m: Record<string, string> = {}
   for (const d of domains.value) {
@@ -128,13 +147,18 @@ const dialog = ref(false)
 const busy = ref(false)
 // 非空表示正在编辑已有账户的授权；为空表示新建账户
 const editingUser = ref('')
-const form = reactive({ username: '', password: '' })
+const form = reactive({ username: '', password: '', auth: 'local' })
 
 async function load() {
   try {
-    const [users, scopes] = await Promise.all([api.get<UserItem[]>('/api/account/users'), api.get<ScopeDomain[]>('/api/account/scopes')])
+    const [users, scopes, settings] = await Promise.all([
+      api.get<UserItem[]>('/api/account/users'),
+      api.get<ScopeDomain[]>('/api/account/scopes'),
+      api.get<{ ldap?: { enable?: boolean } }>('/api/system/settings').catch(() => null),
+    ])
     list.value = users ?? []
     domains.value = scopes ?? []
+    ldapEnabled.value = !!settings?.ldap?.enable
   } catch (e) {
     // 普通账户无权访问该页面所属的账号接口，保持空列表
     ElMessage.error((e as Error).message)
@@ -145,6 +169,7 @@ function openAdd() {
   editingUser.value = ''
   form.username = ''
   form.password = ''
+  form.auth = 'local'
   // 默认全部模块只读，与升级前的只读账号一致
   fromScopes(['*:read'])
   dialog.value = true
@@ -157,7 +182,9 @@ function openScopes(row: UserItem) {
 }
 
 async function submit() {
-  if (!editingUser.value && (!form.username.trim() || !form.password)) {
+  const useLDAP = !editingUser.value && form.auth === 'ldap'
+  // LDAP 账户的密码在目录服务中，不需要（也不应该）在 Gately 里设置
+  if (!editingUser.value && (!form.username.trim() || (!useLDAP && !form.password))) {
     ElMessage.warning(t('users.required'))
     return
   }
@@ -167,7 +194,11 @@ async function submit() {
     if (editingUser.value) {
       list.value = await api.put<UserItem[]>(`/api/account/users/${encodeURIComponent(editingUser.value)}/scopes`, { scopes })
     } else {
-      list.value = await api.post<UserItem[]>('/api/account/users', { username: form.username.trim(), password: form.password, scopes })
+      const payload: Record<string, unknown> = { username: form.username.trim(), scopes, auth: form.auth }
+      if (!useLDAP) {
+        payload.password = form.password
+      }
+      list.value = await api.post<UserItem[]>('/api/account/users', payload)
     }
     dialog.value = false
     ElMessage.success(t('common.saved'))
@@ -229,6 +260,12 @@ onMounted(load)
   line-height: 1.6;
 }
 .gap {
+  margin-bottom: 12px;
+}
+.ldap-tag {
+  margin-left: 6px;
+}
+.ldap-hint {
   margin-bottom: 12px;
 }
 .perm {

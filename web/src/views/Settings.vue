@@ -181,6 +181,56 @@
           </div>
         </div>
 
+        <div v-if="form" id="sec-ldap" class="g-card">
+          <div class="g-card-head">
+            <div class="g-card-title"><Network :size="16" />{{ t('ldap.title') }}</div>
+            <StatusBadge :type="ldap.enable ? 'ok' : 'off'" :text="ldap.enable ? t('common.enabled') : t('settings.notEnabled')" />
+          </div>
+          <div class="g-card-body">
+            <p class="desc">{{ t('ldap.desc') }}</p>
+            <el-form :model="ldap" label-width="160px" :label-position="labelPosition">
+              <el-form-item :label="t('ldap.enable')"><el-switch v-model="ldap.enable" /></el-form-item>
+              <el-form-item :label="t('ldap.url')">
+                <el-input v-model="ldap.url" class="mono" :placeholder="t('ldap.urlPlaceholder')" />
+                <div class="form-help">{{ t('ldap.urlHelp') }}</div>
+              </el-form-item>
+              <el-form-item :label="t('ldap.startTLS')">
+                <el-switch v-model="ldap.startTLS" :disabled="ldap.url.toLowerCase().startsWith('ldaps://')" />
+                <span class="help">{{ t('ldap.startTLSHelp') }}</span>
+              </el-form-item>
+              <el-form-item :label="t('ldap.skipVerify')">
+                <el-switch v-model="ldap.skipVerify" />
+                <span class="help">{{ t('ldap.skipVerifyHelp') }}</span>
+              </el-form-item>
+              <el-form-item :label="t('ldap.caCert')">
+                <el-input v-model="ldap.caCert" type="textarea" :rows="3" class="mono" :placeholder="t('ldap.caCertPlaceholder')" />
+              </el-form-item>
+              <el-form-item :label="t('ldap.bindDN')">
+                <el-input v-model="ldap.bindDN" class="mono" />
+                <div class="form-help">{{ t('ldap.bindHelp') }}</div>
+              </el-form-item>
+              <el-form-item :label="t('ldap.bindPassword')">
+                <SecretInput v-model="ldap.bindPassword" :reveal="secretOf('/api/system/settings/secrets', 'ldapBindPassword')" autocomplete="new-password" />
+              </el-form-item>
+              <el-form-item :label="t('ldap.baseDN')">
+                <el-input v-model="ldap.baseDN" class="mono" :placeholder="t('ldap.baseDNPlaceholder')" />
+              </el-form-item>
+              <el-form-item :label="t('ldap.userFilter')">
+                <el-input v-model="ldap.userFilter" class="mono" placeholder="(userPrincipalName={username})" />
+                <div class="form-help">{{ t('ldap.userFilterHelp') }}</div>
+              </el-form-item>
+              <el-form-item :label="t('ldap.domain')">
+                <el-input v-model="ldap.domain" class="mono" :placeholder="t('ldap.domainPlaceholder')" />
+                <div class="form-help">{{ t('ldap.domainHelp') }}</div>
+              </el-form-item>
+              <el-form-item :label="t('ldap.timeout')">
+                <el-input-number v-model="ldap.timeoutSeconds" :min="1" :max="60" />
+                <span class="help">{{ t('ldap.timeoutHelp') }}</span>
+              </el-form-item>
+            </el-form>
+          </div>
+        </div>
+
         <SaveBar :dirty="dirty" :saving="saving" @save="saveSettings" @reset="resetSettings" />
       </el-tab-pane>
 
@@ -599,6 +649,8 @@ import { fixTarget } from '../security'
 import { loadSecurity } from '../composables/useSecurity'
 import AccountUsers from '../components/AccountUsers.vue'
 import OAuthProviders from '../components/OAuthProviders.vue'
+import SecretInput from '../components/SecretInput.vue'
+import { secretOf } from '../secrets'
 import StatusBadge from '../components/StatusBadge.vue'
 import SaveBar from '../components/SaveBar.vue'
 import RestartOverlay from '../components/RestartOverlay.vue'
@@ -726,6 +778,7 @@ function normalized(s: SystemSettings) {
     dnsServers: s.dnsServers ?? [],
     trustedProxies: s.trustedProxies ?? [],
     thirdLogin: normalizedLogin(s.thirdLogin),
+    ldap: normalizedLdap(s.ldap),
     disabledModules: [...(s.disabledModules ?? [])].sort(),
     restartRequired: false,
   }
@@ -744,6 +797,24 @@ function normalizedLogin(t?: SystemSettings['thirdLogin']): SystemSettings['thir
 
 // 第三方登录设置（模板中仅在表单加载后渲染）
 const login = computed(() => form.value?.thirdLogin ?? normalizedLogin())
+
+// LDAP 验证设置：后端会补齐默认值，这里也兜底，保证旧配置缺少该字段时表单可用
+function normalizedLdap(l?: SystemSettings['ldap']): SystemSettings['ldap'] {
+  return {
+    enable: l?.enable ?? false,
+    url: l?.url ?? 'ldap://127.0.0.1:389',
+    startTLS: l?.startTLS ?? false,
+    skipVerify: l?.skipVerify ?? false,
+    caCert: l?.caCert ?? '',
+    bindDN: l?.bindDN ?? '',
+    bindPassword: l?.bindPassword ?? '',
+    baseDN: l?.baseDN ?? '',
+    userFilter: l?.userFilter ?? '(userPrincipalName={username})',
+    timeoutSeconds: l?.timeoutSeconds ?? 5,
+    domain: l?.domain ?? '',
+  }
+}
+const ldap = computed(() => form.value?.ldap ?? normalizedLdap())
 
 // 允许的身份：输入框保留用户原始文本（含空行、行尾换行），只把解析后的列表写回表单（见 useListText）
 const allowedText = useListText(
@@ -793,7 +864,13 @@ const entryPath = computed(() => {
 })
 
 function applySettings(s: SystemSettings) {
-  form.value = { ...s, dnsServers: s.dnsServers ?? [], disabledModules: s.disabledModules ?? [], thirdLogin: normalizedLogin(s.thirdLogin) }
+  form.value = {
+    ...s,
+    dnsServers: s.dnsServers ?? [],
+    disabledModules: s.disabledModules ?? [],
+    thirdLogin: normalizedLogin(s.thirdLogin),
+    ldap: normalizedLdap(s.ldap),
+  }
   savedJSON.value = JSON.stringify(normalized(form.value))
 }
 

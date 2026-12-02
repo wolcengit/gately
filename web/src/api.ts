@@ -253,6 +253,23 @@ export interface ThirdLogin {
   skipTotp: boolean
 }
 
+// LDAPConfig 是 xxx@yyyy 格式普通账户的目录服务验证设置。
+// 账户的创建与授权仍走 /api/account/users，只有登录验证改为 LDAP。
+export interface LDAPConfig {
+  enable: boolean
+  url: string
+  startTLS: boolean
+  skipVerify: boolean
+  caCert: string
+  bindDN: string
+  // 已保存的密码在接口中是脱敏占位符，原样提交时后端保留原值
+  bindPassword: string
+  baseDN: string
+  userFilter: string
+  timeoutSeconds: number
+  domain: string
+}
+
 export interface SystemSettings {
   listen: string
   httpsListen: string
@@ -304,6 +321,8 @@ export interface SystemSettings {
   gcPercent: number
   maxProcs: number
   thirdLogin: ThirdLogin
+  // LDAP 验证：启用后可创建 xxx@yyyy 格式的普通账户
+  ldap: LDAPConfig
   // 关闭的功能模块 ID，修改后重启生效
   disabledModules: string[] | null
   // 全部功能模块及其依赖关系，只读
