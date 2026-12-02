@@ -108,7 +108,7 @@
   "httpURLPlaceholder": "例：http://192.168.1.10:8000/shutdown",
   "httpHelp": "レスポンスのステータスコードが 2xx なら成功とみなします。メソッドが「自動」の場合、ボディがあれば POST、なければ GET を使います",
   "httpHeaders": "ヘッダー",
-  "httpHeadersHelp": "認証情報（Authorization: Bearer … など）はヘッダーに入れます。読み取り専用アカウントには値が表示されません",
+  "httpHeadersHelp": "認証情報（Authorization: Bearer … など）はヘッダーに入れます。管理権限のないアカウントには値が表示されません",
   "httpBody": "ボディ",
   "httpBodyPlaceholder": "任意。例：{'{'}\"entity_id\": \"button.pc_shutdown\"{'}'}",
   "httpInsecure": "証明書を検証しない",

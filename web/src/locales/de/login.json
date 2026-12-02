@@ -26,7 +26,7 @@
   "totpAuto": "Der Code wird nach vollständiger Eingabe automatisch überprüft",
   "or": "oder",
   "demoEnter": "Mit Demo-Konto eintreten",
-  "demoHint": "Kein Passwort nötig. Alle Funktionen im Nur-Lese-Modus ansehen.",
+  "demoHint": "Kein Passwort nötig. Alle Funktionen mit einem Besucherkonto ansehen.",
   "demoOrAdmin": "Oder als Administrator anmelden",
   "passkey": "Mit Passkey anmelden",
   "fnos": "Als fnOS-Benutzer {user} anmelden",

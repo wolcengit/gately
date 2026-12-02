@@ -26,7 +26,7 @@
   "totpAuto": "Le code est vérifié automatiquement une fois saisi",
   "or": "ou",
   "demoEnter": "Entrer avec le compte de démonstration",
-  "demoHint": "Aucun mot de passe. Parcourez toutes les fonctions en lecture seule.",
+  "demoHint": "Aucun mot de passe. Parcourez toutes les fonctions avec un compte visiteur.",
   "demoOrAdmin": "Ou connectez-vous en tant qu'administrateur",
   "passkey": "Se connecter avec une passkey",
   "fnos": "Se connecter avec le compte fnOS {user}",

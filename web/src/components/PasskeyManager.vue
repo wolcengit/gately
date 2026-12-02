@@ -89,7 +89,7 @@ async function load() {
     list.value = await api.get<PasskeyItem[]>('/api/account/passkeys')
     pwOff.value = (await api.get<{ disabled: boolean }>('/api/account/password-login')).disabled
   } catch {
-    // 只读账号无权访问，保持空列表
+    // 普通账户无权访问，保持空列表
   }
 }
 

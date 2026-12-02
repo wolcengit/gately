@@ -99,7 +99,7 @@
   },
   "passwordLogin": {
     "title": "Passwortanmeldung deaktivieren",
-    "desc": "Nach dem Deaktivieren kann sich das Administratorkonto nur noch mit Passkey oder über Drittanbieter anmelden; das Passwort lässt sich nicht mehr per Brute-Force knacken. Schreibgeschützte Konten bleiben unberührt.",
+    "desc": "Nach dem Deaktivieren kann sich das Administratorkonto nur noch mit Passkey oder über Drittanbieter anmelden; das Passwort lässt sich nicht mehr per Brute-Force knacken. Benutzerkonten bleiben unberührt.",
     "needPasskey": "Registrieren Sie zuerst einen Passkey und deaktivieren Sie dann die Passwortanmeldung.",
     "lastPasskey": "Die Passwortanmeldung ist deaktiviert; der letzte Passkey kann nicht gelöscht werden",
     "confirmOff": "Danach kann sich das Administratorkonto nicht mehr mit Passwort anmelden. Gehen alle Passkeys verloren, müssen Sie auf dem Server gately reset-password ausführen, um sie wieder zu aktivieren. Bitte bestätigen Sie mit dem aktuellen Passwort.",

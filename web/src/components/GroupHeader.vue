@@ -37,7 +37,7 @@ const props = withDefaults(
   }>(),
   { renamable: true },
 )
-// 只读账号不能修改分组，不显示重命名按钮
+// 普通账户不能修改分组，不显示重命名按钮
 const canRename = computed(() => props.renamable && !isReadonly.value)
 const emit = defineEmits<{ toggle: []; up: []; down: []; check: [value: boolean]; rename: [] }>()
 const { t } = useI18n()

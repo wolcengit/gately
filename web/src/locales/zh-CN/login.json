@@ -26,7 +26,7 @@
   "totpAuto": "输入完成后将自动验证",
   "or": "或",
   "demoEnter": "演示账号一键进入",
-  "demoHint": "无需密码，以只读身份浏览全部功能",
+  "demoHint": "无需密码，以访客账户浏览全部功能",
   "demoOrAdmin": "或使用管理员账号",
   "passkey": "使用 Passkey 登录",
   "fnos": "使用飞牛账号 {user} 登录",

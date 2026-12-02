@@ -99,7 +99,7 @@
   },
   "passwordLogin": {
     "title": "关闭密码登录",
-    "desc": "关闭后管理员账号只能用 Passkey 或第三方登录，密码无法再被爆破；只读账号不受影响。",
+    "desc": "关闭后管理员账号只能用 Passkey 或第三方登录，密码无法再被爆破；普通账户不受影响。",
     "needPasskey": "请先注册 Passkey，再关闭密码登录。",
     "lastPasskey": "已关闭密码登录，不能删除最后一个 Passkey",
     "confirmOff": "关闭后管理员账号将无法用密码登录。若丢失全部 Passkey，需要在服务器上执行 gately reset-password 重新开启。请输入当前密码确认。",

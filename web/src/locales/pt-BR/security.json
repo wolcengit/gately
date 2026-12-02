@@ -99,7 +99,7 @@
   },
   "passwordLogin": {
     "title": "Desativar login por senha",
-    "desc": "Depois de desativado, a conta de administrador só entra com Passkey ou login de terceiros, e a senha não pode mais ser quebrada por força bruta. Contas somente leitura não são afetadas.",
+    "desc": "Depois de desativado, a conta de administrador só entra com Passkey ou login de terceiros, e a senha não pode mais ser quebrada por força bruta. Contas de usuário não são afetadas.",
     "needPasskey": "Registre primeiro um Passkey e depois desative o login por senha.",
     "lastPasskey": "O login por senha está desativado; não é possível excluir o último Passkey",
     "confirmOff": "Depois de desativado, a conta de administrador não poderá entrar com senha. Se todos os Passkeys forem perdidos, será preciso executar gately reset-password no servidor para reativar. Informe a senha atual para confirmar.",

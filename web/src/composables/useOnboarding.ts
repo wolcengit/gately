@@ -12,7 +12,7 @@ export interface OnboardingState {
   done: string[]
 }
 
-// onboardingState 为最近一次读取的状态；null 表示尚未读取或无权读取（只读账号）
+// onboardingState 为最近一次读取的状态；null 表示尚未读取或无权读取（普通账户）
 export const onboardingState = ref<OnboardingState | null>(null)
 
 let inflight: Promise<void> | null = null
@@ -26,7 +26,7 @@ export function refreshOnboarding(): Promise<void> {
         onboardingState.value = s
       })
       .catch(() => {
-        // 只读账号无权访问该接口，不展示引导
+        // 普通账户无权访问该接口，不展示引导
         onboardingState.value = null
       })
       .finally(() => {

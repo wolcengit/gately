@@ -99,7 +99,7 @@
   },
   "passwordLogin": {
     "title": "Désactiver la connexion par mot de passe",
-    "desc": "Une fois désactivée, le compte administrateur ne peut utiliser que Passkey ou une connexion tierce, et le mot de passe ne peut plus être attaqué par force brute ; les comptes en lecture seule ne sont pas concernés.",
+    "desc": "Une fois désactivée, le compte administrateur ne peut utiliser que Passkey ou une connexion tierce, et le mot de passe ne peut plus être attaqué par force brute ; les comptes utilisateurs ne sont pas concernés.",
     "needPasskey": "Enregistrez d'abord une Passkey, puis désactivez la connexion par mot de passe.",
     "lastPasskey": "La connexion par mot de passe est désactivée ; la dernière Passkey ne peut pas être supprimée",
     "confirmOff": "Une fois désactivée, le compte administrateur ne pourra plus se connecter par mot de passe. Si vous perdez toutes les Passkey, exécutez gately reset-password sur le serveur pour la réactiver. Saisissez le mot de passe actuel pour confirmer.",

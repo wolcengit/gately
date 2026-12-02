@@ -99,7 +99,7 @@
   },
   "passwordLogin": {
     "title": "Desactivar el inicio de sesión con contraseña",
-    "desc": "Al desactivarlo, la cuenta de administrador solo puede usar Passkey o inicio de sesión de terceros, por lo que la contraseña ya no puede atacarse por fuerza bruta; las cuentas de solo lectura no se ven afectadas.",
+    "desc": "Al desactivarlo, la cuenta de administrador solo puede usar Passkey o inicio de sesión de terceros, por lo que la contraseña ya no puede atacarse por fuerza bruta; las cuentas de usuario no se ven afectadas.",
     "needPasskey": "Registra primero un Passkey y después desactiva el inicio de sesión con contraseña.",
     "lastPasskey": "El inicio de sesión con contraseña está desactivado; no se puede eliminar el último Passkey",
     "confirmOff": "Al desactivarlo, la cuenta de administrador no podrá iniciar sesión con contraseña. Si pierdes todos los Passkey, deberás ejecutar gately reset-password en el servidor para reactivarlo. Introduce la contraseña actual para confirmar.",

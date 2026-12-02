@@ -31,7 +31,7 @@
         <el-button tag="a" :href="`${REPO}/releases`" target="_blank" rel="noopener" :icon="Package">{{ t('about.releases') }}</el-button>
         <el-button tag="a" :href="`${REPO}/issues`" target="_blank" rel="noopener" :icon="MessageSquare">{{ t('about.feedback') }}</el-button>
         <el-button tag="a" :href="sponsorUrl" target="_blank" rel="noopener" :icon="Heart">{{ t('about.sponsor') }}</el-button>
-        <!-- 只读身份调用检查接口只拿到上次的结果（不访问 GitHub），按钮只对管理员显示 -->
+        <!-- 只有读权限的身份调用检查接口只拿到上次的结果（不访问 GitHub），按钮只对管理员显示 -->
         <el-button v-if="isAdmin" :icon="RefreshCw" :loading="checking" @click="checkUpdate">{{ t('about.checkUpdate') }}</el-button>
       </div>
       <div v-if="update?.hasUpdate" class="update-hint">
@@ -135,7 +135,7 @@
             <b>{{ t('about.stepImport') }}</b>
             <span>
               <i18n-t keypath="about.stepImportDesc" tag="span">
-                <!-- 设置页只对管理员开放，只读账号只显示文字 -->
+                <!-- 设置页只对管理员开放，普通账户只显示文字 -->
                 <template #link><router-link v-if="isAdmin" to="/settings?tab=backup">{{ t('about.backupLink') }}</router-link><span v-else>{{ t('about.backupLink') }}</span></template>
               </i18n-t>
             </span>
@@ -297,7 +297,7 @@ async function toggleAutoCheck(v: string | number | boolean) {
 // ---- 在线升级 ----
 
 // 管理员可以设置更新代理、手动检查更新与执行升级；角色来自 /api/session（Layout 读取），
-// 只读账号不请求这些管理员接口，避免控制台出现 403
+// 普通账户不请求这些管理员接口，避免控制台出现 403
 const isAdmin = computed(() => sessionRole.value === 'admin')
 // 定制构建中没有编译进来的模块名称，优先用导航中的译名
 const absentTitles = computed(() =>

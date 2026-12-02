@@ -99,7 +99,7 @@
   },
   "passwordLogin": {
     "title": "關閉密碼登入",
-    "desc": "關閉後管理員帳號只能使用 Passkey 或第三方登入，密碼無法再被暴力破解；唯讀帳號不受影響。",
+    "desc": "關閉後管理員帳號只能使用 Passkey 或第三方登入，密碼無法再被暴力破解；一般帳號不受影響。",
     "needPasskey": "請先註冊 Passkey，再關閉密碼登入。",
     "lastPasskey": "已關閉密碼登入，無法刪除最後一個 Passkey",
     "confirmOff": "關閉後管理員帳號將無法使用密碼登入。若遺失所有 Passkey，需要在伺服器上執行 gately reset-password 重新開啟。請輸入目前密碼確認。",

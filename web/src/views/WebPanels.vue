@@ -432,7 +432,7 @@
           </el-form>
         </el-tab-pane>
 
-        <!-- 预览接口为 POST，只读账号没有权限调用，不显示该页签 -->
+        <!-- 预览接口为 POST，普通账户没有权限调用，不显示该页签 -->
         <el-tab-pane v-if="!isReadonly" :label="t('panels.tabPreview')" name="preview">
           <div class="preview-bar">
             <el-radio-group v-model="previewLAN" size="small" @change="renderPreview">

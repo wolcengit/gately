@@ -8,7 +8,7 @@
       <div class="g-card-head g-sticky-bar">
         <div class="g-card-title"><Cable :size="16" />{{ t('easytier.instances') }} <span v-if="anyStatus?.version" class="g-card-desc">{{ anyStatus.version }}</span></div>
         <div class="head-actions">
-          <!-- 排序与批量操作会修改配置，只读账号不显示 -->
+          <!-- 排序与批量操作会修改配置，普通账户不显示 -->
           <ListTools v-if="!isReadonly" :gl="gl" size="small" />
           <CompactToggle v-model="compact" size="small" />
           <el-button v-if="!isReadonly" type="primary" size="small" :icon="Plus" @click="openEditor()">{{ t('easytier.addInstance') }}</el-button>
@@ -105,7 +105,7 @@
       </div>
     </div>
 
-    <!-- 在线安装、更新与卸载都会修改程序，只读账号不显示 -->
+    <!-- 在线安装、更新与卸载都会修改程序，普通账户不显示 -->
     <ProgramInstall v-if="!isReadonly" :key="resetCount" base="/api/easytier" :active-paths="[corePath]" @changed="load" />
 
     <LogCard url="/api/easytier/logs" :clearable="!isReadonly" />

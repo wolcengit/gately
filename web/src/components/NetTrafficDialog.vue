@@ -275,7 +275,7 @@ async function clear() {
 }
 
 // ---- 记录开关与保留天数（全局设置 disableNetTraffic / netTrafficDays） ----
-// 只读账号不能读写全局设置，不显示也不请求
+// 普通账户不能读写全局设置，不显示也不请求
 const isAdmin = computed(() => sessionRole.value === 'admin')
 const cfg = ref<{ enabled: boolean; days: number }>()
 const cfgSaving = ref(false)

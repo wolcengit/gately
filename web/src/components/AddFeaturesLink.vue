@@ -20,7 +20,7 @@ defineProps<{ collapsed?: boolean }>()
 defineEmits<{ navigate: [] }>()
 
 const { t } = useI18n()
-// 只读账号不能修改模块开关；全部开启时没有可添加的功能
+// 普通账户不能修改模块开关；全部开启时没有可添加的功能
 const show = computed(() => sessionRole.value === 'admin' && disabledModules.value.length > 0)
 </script>
 

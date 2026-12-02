@@ -108,7 +108,7 @@
   "httpURLPlaceholder": "如 http://192.168.1.10:8000/shutdown",
   "httpHelp": "响应状态码为 2xx 视为成功；方法选「自动」时有请求体用 POST，否则用 GET",
   "httpHeaders": "请求头",
-  "httpHeadersHelp": "凭据（如 Authorization: Bearer …）放在请求头中，只读账号看不到其值",
+  "httpHeadersHelp": "凭据（如 Authorization: Bearer …）放在请求头中，没有管理权限的账户看不到其值",
   "httpBody": "请求体",
   "httpBodyPlaceholder": "可选，如 {'{'}\"entity_id\": \"button.pc_shutdown\"{'}'}",
   "httpInsecure": "不校验证书",

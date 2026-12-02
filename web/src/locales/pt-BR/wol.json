@@ -108,7 +108,7 @@
   "httpURLPlaceholder": "ex.: http://192.168.1.10:8000/shutdown",
   "httpHelp": "Um código de status 2xx é considerado sucesso. Com o método \"Automático\", usa-se POST quando há corpo e GET caso contrário",
   "httpHeaders": "Cabeçalhos",
-  "httpHeadersHelp": "Credenciais (como Authorization: Bearer …) vão nos cabeçalhos; contas somente leitura não veem os valores",
+  "httpHeadersHelp": "Credenciais (como Authorization: Bearer …) vão nos cabeçalhos; contas sem permissão de gerenciamento não veem os valores",
   "httpBody": "Corpo",
   "httpBodyPlaceholder": "Opcional, ex.: {'{'}\"entity_id\": \"button.pc_shutdown\"{'}'}",
   "httpInsecure": "Não verificar o certificado",

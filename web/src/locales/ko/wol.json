@@ -108,7 +108,7 @@
   "httpURLPlaceholder": "예: http://192.168.1.10:8000/shutdown",
   "httpHelp": "응답 상태 코드가 2xx이면 성공으로 간주합니다. 메서드가 \"자동\"이면 본문이 있을 때 POST, 없으면 GET을 사용합니다",
   "httpHeaders": "헤더",
-  "httpHeadersHelp": "인증 정보(예: Authorization: Bearer …)는 헤더에 넣으세요. 읽기 전용 계정은 값을 볼 수 없습니다",
+  "httpHeadersHelp": "인증 정보(예: Authorization: Bearer …)는 헤더에 넣으세요. 관리 권한이 없는 계정은 값을 볼 수 없습니다",
   "httpBody": "본문",
   "httpBodyPlaceholder": "선택 사항, 예: {'{'}\"entity_id\": \"button.pc_shutdown\"{'}'}",
   "httpInsecure": "인증서 검증 안 함",

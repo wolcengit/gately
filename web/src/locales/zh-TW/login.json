@@ -26,7 +26,7 @@
   "totpAuto": "輸入完成後將自動驗證",
   "or": "或",
   "demoEnter": "示範帳號一鍵進入",
-  "demoHint": "無需密碼，以唯讀身分瀏覽所有功能",
+  "demoHint": "無需密碼，以訪客帳號瀏覽所有功能",
   "demoOrAdmin": "或使用管理員帳號",
   "passkey": "使用 Passkey 登入",
   "fnos": "使用飛牛帳號 {user} 登入",

@@ -7,7 +7,7 @@ import type { SecStatus } from '../security'
 export const securityStatus = ref<SecStatus>()
 const loading = ref(false)
 
-// loadSecurity 拉取最新评分；失败（例如只读账号无权限）时保留旧值，不打扰用户
+// loadSecurity 拉取最新评分；失败（例如普通账户无权限）时保留旧值，不打扰用户
 export async function loadSecurity(): Promise<SecStatus | undefined> {
   if (loading.value) {
     return securityStatus.value

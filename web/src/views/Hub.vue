@@ -27,7 +27,7 @@ import { hubTabItems, itemEnabled, navByPath } from '../nav'
 const route = useRoute()
 const { t } = useI18n()
 
-// hub 为当前汇总页路径（路由 meta.hub），tabs 为其中可见的标签：已关闭模块与只读账号不能进入的标签隐藏
+// hub 为当前汇总页路径（路由 meta.hub），tabs 为其中可见的标签：已关闭模块与只有读权限的账户不能进入的标签隐藏
 const hub = computed(() => (route.meta.hub as string | undefined) ?? '')
 const tabs = computed(() => hubTabItems(hub.value).filter(itemEnabled))
 // 标签栏的可访问名称用汇总页在侧边栏里的名称

@@ -311,7 +311,7 @@
     "success": "Restored {count} configuration files; the previous configuration is saved at {previous}",
     "progress": "Applying backup and restarting…",
     "keepAccount": "Keep the current administrator account",
-    "keepAccountHint": "When checked, the account, API tokens and third-party login settings in the backup are ignored: the current account, password, two-step verification, read-only users, API tokens and third-party login to the admin UI stay unchanged, and the backup may omit account.json. Change the default password first if you still use it."
+    "keepAccountHint": "When checked, the account, API tokens and third-party login settings in the backup are ignored: the current account, password, two-step verification, user accounts, API tokens and third-party login to the admin UI stay unchanged, and the backup may omit account.json. Change the default password first if you still use it."
   },
   "confirm": {
     "label": "Confirm after saving",

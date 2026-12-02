@@ -108,7 +108,7 @@
   "httpURLPlaceholder": "z. B. http://192.168.1.10:8000/shutdown",
   "httpHelp": "Ein Antwortstatus 2xx gilt als Erfolg. Bei der Methode „Automatisch“ wird POST verwendet, wenn ein Body vorhanden ist, sonst GET",
   "httpHeaders": "Header",
-  "httpHeadersHelp": "Zugangsdaten (wie Authorization: Bearer …) gehören in die Header; schreibgeschützte Konten sehen deren Werte nicht",
+  "httpHeadersHelp": "Zugangsdaten (wie Authorization: Bearer …) gehören in die Header; Konten ohne Verwaltungsberechtigung sehen deren Werte nicht",
   "httpBody": "Body",
   "httpBodyPlaceholder": "Optional, z. B. {'{'}\"entity_id\": \"button.pc_shutdown\"{'}'}",
   "httpInsecure": "Zertifikat nicht prüfen",

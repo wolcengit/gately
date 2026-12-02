@@ -108,7 +108,7 @@
   "httpURLPlaceholder": "如 http://192.168.1.10:8000/shutdown",
   "httpHelp": "回應狀態碼為 2xx 視為成功；方法選「自動」時有請求本文用 POST，否則用 GET",
   "httpHeaders": "請求標頭",
-  "httpHeadersHelp": "憑據（如 Authorization: Bearer …）放在請求標頭中，唯讀帳號看不到其值",
+  "httpHeadersHelp": "憑據（如 Authorization: Bearer …）放在請求標頭中，沒有管理權限的帳號看不到其值",
   "httpBody": "請求本文",
   "httpBodyPlaceholder": "選填，如 {'{'}\"entity_id\": \"button.pc_shutdown\"{'}'}",
   "httpInsecure": "不驗證憑證",

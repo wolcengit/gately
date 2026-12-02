@@ -108,7 +108,7 @@
   "httpURLPlaceholder": "e.g. http://192.168.1.10:8000/shutdown",
   "httpHelp": "A 2xx response status counts as success. With method \"Auto\", POST is used when there is a body, otherwise GET",
   "httpHeaders": "Headers",
-  "httpHeadersHelp": "Put credentials (such as Authorization: Bearer …) in headers; read-only accounts cannot see their values",
+  "httpHeadersHelp": "Put credentials (such as Authorization: Bearer …) in headers; accounts without manage permission cannot see their values",
   "httpBody": "Body",
   "httpBodyPlaceholder": "Optional, e.g. {'{'}\"entity_id\": \"button.pc_shutdown\"{'}'}",
   "httpInsecure": "Skip certificate verification",

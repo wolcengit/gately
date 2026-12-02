@@ -99,7 +99,7 @@
   },
   "passwordLogin": {
     "title": "Turn off password login",
-    "desc": "Once off, the administrator account can only sign in with a Passkey or a third-party login, so the password can no longer be brute-forced. Read-only accounts are unaffected.",
+    "desc": "Once off, the administrator account can only sign in with a Passkey or a third-party login, so the password can no longer be brute-forced. User accounts are unaffected.",
     "needPasskey": "Register a Passkey before turning off password login.",
     "lastPasskey": "Password login is off; the last Passkey cannot be deleted",
     "confirmOff": "Once off, the administrator account cannot sign in with a password. If you lose all Passkeys, run gately reset-password on the server to turn it back on. Enter the current password to confirm.",

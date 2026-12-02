@@ -275,7 +275,7 @@ const props = defineProps<{ cacheTarget?: CacheTarget | null; hasBackends?: bool
 const cacheStats = ref<CacheStats | null>(null)
 // purging 为正在清空的路径，'' 表示清空全部，null 表示空闲
 const purging = ref<string | null>(null)
-// 清空缓存属于写操作，只读账号不显示按钮
+// 清空缓存属于写操作，普通账户不显示按钮
 const canPurge = computed(() => !!cacheStats.value?.enabled && !isReadonly.value)
 
 async function loadCacheStats() {

@@ -26,7 +26,7 @@
   "totpAuto": "The code is verified automatically once complete",
   "or": "or",
   "demoEnter": "Enter as demo user",
-  "demoHint": "No password needed. Browse every feature in read-only mode.",
+  "demoHint": "No password needed. Browse every feature with a viewer account.",
   "demoOrAdmin": "Or sign in as administrator",
   "passkey": "Sign in with a Passkey",
   "fnos": "Sign in as fnOS user {user}",
