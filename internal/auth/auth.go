@@ -112,6 +112,9 @@ type User struct {
 	Username     string `json:"username"`
 	PasswordHash string `json:"passwordHash"`
 	Role         string `json:"role"`
+	// Auth 为认证方式：空或 local 表示本地密码（bcrypt），ldap 表示用目录服务验证。
+	// LDAP 账户的 PasswordHash 只是一个随机数，用于把会话令牌绑定到账号，不参与密码校验。
+	Auth string `json:"auth,omitempty"`
 	// Scopes 是账号被授权的权限域，格式与 API 令牌相同（"<模块>:<read|write>"、"*:read"、"*"）。
 	// 旧版账号没有该字段（nil），按 RoleReadonly 归一化为全部模块只读；
 	// 新账号的空切片表示未授权任何模块，与旧账号区分。
@@ -214,6 +217,44 @@ type Manager struct {
 	gInflight   int
 	gTripped    bool
 	lastSweep   time.Time
+	// LDAP 配置与验证函数：SetLDAP 在启动和每次保存设置后调用，配置变更即时生效。
+	// ldapVerify 可在测试中替换，避免依赖真实的目录服务器。
+	ldap       LDAPConfig
+	ldapVerify func(LDAPConfig, string, string) (bool, error)
+}
+
+// SetLDAP 更新 LDAP 配置。配置属于系统设置，不属于账号文件，因此单独注入而不写进 account.json。
+func (m *Manager) SetLDAP(cfg LDAPConfig) {
+	cfg.Normalize()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ldap = cfg
+	m.ldapVerify = authenticateLDAP
+}
+
+// SetLDAPVerifierForTesting 替换 LDAP 验证实现，仅供单元测试使用。
+func (m *Manager) SetLDAPVerifierForTesting(f func(LDAPConfig, string, string) (bool, error)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ldapVerify = f
+}
+
+// LDAPEnabled 报告 LDAP 验证是否已启用，用于创建 LDAP 账户前的前置检查。
+func (m *Manager) LDAPEnabled() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.ldap.Enable
+}
+
+// verifyLDAP 用当前配置校验一组凭据；未启用时返回 false（一律按凭据错误处理）。
+func (m *Manager) verifyLDAP(username, password string) (bool, error) {
+	m.mu.RLock()
+	cfg, verify := m.ldap, m.ldapVerify
+	m.mu.RUnlock()
+	if verify == nil || !cfg.Enable {
+		return false, nil
+	}
+	return verify(cfg, username, password)
 }
 
 // SetGlobalLimit 启用陌生来源的全局失败预算。known 返回来源地址是否曾成功登录过管理后台，
@@ -363,19 +404,36 @@ func (m *Manager) Login(ip, username, password string, code ...string) (string, 
 	// 无法借响应差异得知该用户名存在或密码登录已关闭
 	userOK := subtle.ConstantTimeCompare([]byte(username), []byte(acc.Username)) == 1 && !acc.PasswordLoginOff
 	hash, role := acc.PasswordHash, RoleAdmin
+	authLDAP := false
 	if !userOK {
 		// 不是主账号时查找附加账号；找不到则仍用主账号哈希执行一次 bcrypt，避免通过耗时判断用户名是否存在
 		for _, u := range acc.Users {
 			if subtle.ConstantTimeCompare([]byte(username), []byte(u.Username)) == 1 {
 				hash, role, userOK = u.PasswordHash, normalizeRole(u.Role), true
+				authLDAP = u.Auth == AuthLDAP
 				break
 			}
 		}
 	}
-	// 无论用户名是否正确都执行一次 bcrypt，避免通过耗时判断用户名
-	passErr := checkPassword(hash, password)
-	if !userOK || passErr != nil {
-		return "", time.Time{}, ErrInvalidCredentials
+	if authLDAP {
+		// LDAP 账户的密码不在本地：验证交给目录服务。仍执行一次 bcrypt，
+		// 避免「找到了 LDAP 账户」与「用户名不存在」出现可测量的耗时差异。
+		_ = checkPassword(acc.PasswordHash, password)
+		okLDAP, err := m.verifyLDAP(username, password)
+		if err != nil {
+			// 目录服务故障不算登录失败（cancel 只释放预占名额），否则 LDAP 一挂就会把来源 IP 锁住
+			pending = true
+			return "", time.Time{}, err
+		}
+		if !userOK || !okLDAP {
+			return "", time.Time{}, ErrInvalidCredentials
+		}
+	} else {
+		// 无论用户名是否正确都执行一次 bcrypt，避免通过耗时判断用户名
+		passErr := checkPassword(hash, password)
+		if !userOK || passErr != nil {
+			return "", time.Time{}, ErrInvalidCredentials
+		}
 	}
 	// 两步验证只作用于主账号
 	if role != RoleAdmin {
@@ -1015,6 +1073,8 @@ type UserView struct {
 	Username string   `json:"username"`
 	Role     string   `json:"role"`
 	Scopes   []string `json:"scopes"`
+	// Auth 为 ldap 时表示由目录服务验证（本地账户不返回该字段）
+	Auth string `json:"auth,omitempty"`
 }
 
 // Users 返回全部附加账号及其授权（旧版只读账号显示为普通账户 + 全部模块只读）。
@@ -1023,7 +1083,7 @@ func (m *Manager) Users() []UserView {
 	defer m.mu.RUnlock()
 	out := make([]UserView, 0, len(m.acc.Users))
 	for _, u := range m.acc.Users {
-		out = append(out, UserView{Username: u.Username, Role: normalizeRole(u.Role), Scopes: append([]string{}, userScopes(u)...)})
+		out = append(out, UserView{Username: u.Username, Role: normalizeRole(u.Role), Scopes: append([]string{}, userScopes(u)...), Auth: u.Auth})
 	}
 	return out
 }
@@ -1068,8 +1128,61 @@ func (m *Manager) AddUser(username, password string, scopes ...[]string) error {
 	return nil
 }
 
+// AddLDAPUser 创建由目录服务验证的普通账户，用户名须为 xxx@yyyy 格式。
+// 除验证方式外与 AddUser 完全一致：同样的角色、同样的模块授权（默认全部模块只读）与账号数量上限。
+// 密码不由 Gately 保存，PasswordHash 只放一个随机数，用于把会话令牌绑定到账号，
+// 这样删除后重建同名账户时旧令牌不会复活（与本地账户改密码使旧会话失效的语义一致）。
+func (m *Manager) AddLDAPUser(username string, scopes ...[]string) error {
+	username = strings.TrimSpace(username)
+	user, domain, ok := strings.Cut(username, "@")
+	if !ok || user == "" || domain == "" || strings.Contains(domain, "@") ||
+		len(username) > 64 || strings.ContainsAny(username, " \r\n\t") {
+		return errors.New("LDAP 账户用户名需为 xxx@yyyy 格式")
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.ldap.Enable {
+		return errors.New("请先在设置中启用 LDAP 验证")
+	}
+	if !m.ldap.DomainMatch(username) {
+		return errors.New("LDAP 账户域名与设置的域不一致")
+	}
+	if username == m.acc.Username {
+		return errors.New("用户名与管理员重复")
+	}
+	for _, u := range m.acc.Users {
+		if u.Username == username {
+			return errors.New("用户名已存在")
+		}
+	}
+	if len(m.acc.Users) >= maxUsers {
+		return errors.New("附加账号数量已达上限")
+	}
+	granted := []string{"*:read"}
+	if len(scopes) > 0 {
+		granted = append([]string{}, scopes[0]...)
+	}
+	next := m.acc
+	next.Users = append(append([]User{}, m.acc.Users...), User{
+		Username: username, PasswordHash: randomString(32), Role: RoleUser, Scopes: granted, Auth: AuthLDAP,
+	})
+	if err := m.save(next); err != nil {
+		return err
+	}
+	m.acc = next
+	return nil
+}
+
 // SetUserPassword 重置附加账号密码，该账号已有的会话随之失效。
 func (m *Manager) SetUserPassword(username, password string) error {
+	m.mu.RLock()
+	for _, u := range m.acc.Users {
+		if u.Username == username && u.Auth == AuthLDAP {
+			m.mu.RUnlock()
+			return errors.New("LDAP 账户的密码在目录服务中修改，不能在此重置")
+		}
+	}
+	m.mu.RUnlock()
 	if err := CheckPasswordStrength(username, password); err != nil {
 		return err
 	}
