@@ -72,7 +72,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeftRight, Globe, Search, Server, ShieldCheck, Settings, SlidersHorizontal } from 'lucide-vue-next'
 import { api } from '../api'
 import { useIsMobile } from '../composables/useIsMobile'
-import { isReadonly, itemEnabled, moduleEnabled, navByPath, navGroups, pathEnabled, type NavItem } from '../nav'
+import { itemEnabled, moduleEnabled, navByPath, navGroups, pathEnabled, sessionRole, sessionScopes, type NavItem } from '../nav'
 import { certEntries, ddnsEntries, forwardEntries, moveIndex, search, siteEntries, type EntryKind, type PaletteEntry } from '../palette'
 import { bumpPageKey } from '../composables/usePalette'
 import { confirmDiscardChanges } from '../composables/useLeaveGuard'
@@ -182,11 +182,11 @@ const CACHE_MS = 60_000
 const dataEntries = ref<PaletteEntry[]>([])
 const loading = ref(false)
 let loadedAt = 0
-// 记录读取时的身份，换成只读账号或开关模块后重新读取
+// 记录读取时的身份与授权，切换账号、调整授权或开关模块后重新读取
 let loadedFor = ''
 
 async function loadData() {
-  const who = `${isReadonly.value}|${sources.map((s) => moduleEnabled(s.module)).join(',')}`
+  const who = `${sessionRole.value}|${sessionScopes.value.join(',')}|${sources.map((s) => moduleEnabled(s.module)).join(',')}`
   if (loading.value || (Date.now() - loadedAt < CACHE_MS && loadedFor === who)) {
     return
   }

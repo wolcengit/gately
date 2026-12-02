@@ -37,7 +37,8 @@
           </button>
           <StatusBadge v-else :type="health.type" :text="health.text" />
         </div>
-        <el-button size="small" round :icon="Stethoscope" @click="selfCheck?.open()">{{ t('selfcheck.run') }}</el-button>
+        <!-- 运行自检调用管理员专属接口，普通账户不显示（避免点了得到 403） -->
+        <el-button v-if="sessionRole === 'admin'" size="small" round :icon="Stethoscope" @click="selfCheck?.open()">{{ t('selfcheck.run') }}</el-button>
       </div>
     </section>
 
@@ -361,8 +362,8 @@ const publicIPs = computed(() => {
   return out
 })
 
-// 动态域名没有同时提供 IPv4 与 IPv6 时，管理员可以手动查询；只读账号不能触发查询
-const canLookupIP = computed(() => !!status.value && sessionRole.value !== 'readonly' && ddnsIPs.value.length < 2)
+// 动态域名没有同时提供 IPv4 与 IPv6 时，管理员可以手动查询；普通账户不能触发这类系统级操作
+const canLookupIP = computed(() => !!status.value && sessionRole.value === 'admin' && ddnsIPs.value.length < 2)
 
 async function loadPublicIP() {
   try {

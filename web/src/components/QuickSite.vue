@@ -47,7 +47,8 @@
       <label class="qs-label" for="qs-target">{{ t('quickSite.targetLabel') }}</label>
       <div class="qs-row">
         <el-input id="qs-target" v-model="targetInput" class="mono" :placeholder="t('quickSite.targetPlaceholder')" @keyup.enter="next" @change="probeResult = null" />
-        <el-button :icon="Activity" :loading="probing" :disabled="!targetInput.trim()" @click="probe">{{ t('quickSite.test') }}</el-button>
+        <!-- 后端连通性测试是管理员专属接口，普通账户不显示该按钮 -->
+        <el-button v-if="sessionRole === 'admin'" :icon="Activity" :loading="probing" :disabled="!targetInput.trim()" @click="probe">{{ t('quickSite.test') }}</el-button>
       </div>
       <div v-if="targetErr" class="qs-error">{{ targetErr }}</div>
       <div v-else-if="probeResult" class="qs-probe" :class="probeResult.reachable ? 'ok' : 'bad'" data-testid="probe-result">
@@ -169,7 +170,7 @@ import { api } from '../api'
 import PanelIcon from './PanelIcon.vue'
 import UrlLink from './UrlLink.vue'
 import { useIsMobile } from '../composables/useIsMobile'
-import { moduleEnabled } from '../nav'
+import { moduleEnabled, sessionRole } from '../nav'
 import { docsUrl } from '../docsUrl'
 import templateData from '../siteTemplates.json'
 import {

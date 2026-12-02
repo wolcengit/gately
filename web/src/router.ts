@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { i18n, t } from './i18n'
-import { absentModules, disabledModules, fallbackPath, pathEnabled, sessionRole } from './nav'
+import { absentModules, currentPath, disabledModules, fallbackPath, pathEnabled, sessionRole, sessionScopes } from './nav'
 import { firstTab, legacyRoutes } from './navRoutes'
 // 汇总页外壳按需加载，与其他页面一致
 const Hub = () => import('./views/Hub.vue')
@@ -132,11 +132,12 @@ async function hasSession(): Promise<boolean> {
       return false
     }
     if (resp.ok) {
-      // 先记下角色与已关闭模块再放行：只读账号直接打开管理员页面（如刷新 #/settings）时，
-      // 路由守卫即可跳回总览，避免页面先挂载、请求管理员接口得到 403
-      const s = (await resp.json().catch(() => null)) as { role?: string; disabledModules?: string[]; absentModules?: string[] } | null
+      // 先记下角色、模块授权与已关闭模块再放行：普通账户直接打开管理员或未授权页面
+      // （如刷新 #/settings）时，路由守卫即可跳回总览，避免页面先挂载、请求接口得到 403
+      const s = (await resp.json().catch(() => null)) as { role?: string; scopes?: string[]; disabledModules?: string[]; absentModules?: string[] } | null
       if (s) {
-        sessionRole.value = s.role === 'readonly' ? 'readonly' : 'admin'
+        sessionRole.value = s.role ?? 'admin'
+        sessionScopes.value = s.scopes ?? []
         disabledModules.value = s.disabledModules ?? []
         absentModules.value = s.absentModules ?? []
       }
@@ -150,8 +151,10 @@ async function hasSession(): Promise<boolean> {
 router.beforeEach(async (to) => {
   if (to.name === 'login') {
     sessionChecked = false
-    // 退出登录后可能换另一身份登录，角色由 Layout 重新读取
+    // 退出登录后可能换另一身份登录，角色与授权由 Layout 重新读取
     sessionRole.value = ''
+    sessionScopes.value = []
+    currentPath.value = ''
     // 退出登录或会话失效：清掉 Web 终端的复制记录，避免同一标签页里下一位登录的用户看到
     clearClips()
     return
@@ -168,7 +171,9 @@ router.beforeEach(async (to) => {
   }
 })
 
-router.afterEach(() => {
+router.afterEach((to) => {
+  // 写操作是否可用取决于当前页面所属模块的授权，切换页面后所有页面里的 isReadonly 会重新计算
+  currentPath.value = to.path
   updateTitle()
 })
 

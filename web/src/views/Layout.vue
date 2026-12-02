@@ -43,10 +43,10 @@
             <button class="user-btn">
               <span class="avatar">{{ (username || 'A').slice(0, 1).toUpperCase() }}</span>
               <span v-if="!isMobile" class="user-name">{{ username }}</span>
-              <!-- 手机顶栏放不下文字标签，只读身份改用图标表示，留出位置显示页面名 -->
-              <template v-if="role === 'readonly'">
-                <Eye v-if="isMobile" :size="16" class="muted" :aria-label="t('layout.readonlyBadge')" role="img" data-test="readonly-icon" />
-                <el-tag v-else size="small" type="info" effect="light">{{ t('layout.readonlyBadge') }}</el-tag>
+              <!-- 手机顶栏放不下文字标签，普通账户改用图标表示，留出位置显示页面名 -->
+              <template v-if="role === 'user'">
+                <Eye v-if="isMobile" :size="16" class="muted" :aria-label="t('layout.userBadge')" role="img" data-test="readonly-icon" />
+                <el-tag v-else size="small" type="info" effect="light">{{ t('layout.userBadge') }}</el-tag>
               </template>
               <ChevronDown v-if="!isMobile" :size="14" class="muted" />
             </button>
@@ -56,7 +56,7 @@
                 <el-dropdown-item v-if="role === 'admin'" command="password" :icon="KeyRound">{{ t('layout.changePassword') }}</el-dropdown-item>
                 <el-dropdown-item v-if="role === 'admin'" command="settings" :icon="Settings">{{ t('layout.systemSettings') }}</el-dropdown-item>
                 <el-dropdown-item command="docs" :icon="BookOpen">{{ t('common.docs') }}</el-dropdown-item>
-                <!-- API 文档不在侧边栏显示，只读账号进不了设置页，从这里打开 -->
+                <!-- API 文档不在侧边栏显示，普通账户进不了设置页，从这里打开 -->
                 <el-dropdown-item command="apidocs" :icon="Braces">{{ t('nav.items.apiDocs.title') }}</el-dropdown-item>
                 <el-dropdown-item command="logout" :icon="LogOut" divided>{{ t('layout.logout') }}</el-dropdown-item>
               </el-dropdown-menu>
@@ -121,7 +121,7 @@ import { isPaletteShortcut, pageKey, paletteOpen } from '../composables/usePalet
 import AppLogo from '../components/AppLogo.vue'
 import ThemePicker from '../components/ThemePicker.vue'
 import LocaleSwitcher from '../components/LocaleSwitcher.vue'
-import { absentModules, disabledModules, fallbackPath, groupByPath, pathEnabled, sessionRole } from '../nav'
+import { absentModules, disabledModules, fallbackPath, groupByPath, pathEnabled, sessionRole, sessionScopes } from '../nav'
 import { useIsMobile } from '../composables/useIsMobile'
 import { useScrollLock } from '../composables/useScrollLock'
 
@@ -252,10 +252,11 @@ onBeforeUnmount(() => {
 
 // 读取会话信息；强制修改密码完成后也会再调用，刷新密码状态
 async function loadSession() {
-  const s = await api.get<{ username: string; role?: string; disabledModules?: string[]; absentModules?: string[]; passwordIssue?: '' | 'default' | 'weak' }>('/api/session')
+  const s = await api.get<{ username: string; role?: string; scopes?: string[]; disabledModules?: string[]; absentModules?: string[]; passwordIssue?: '' | 'default' | 'weak' }>('/api/session')
   username.value = s.username
   role.value = s.role ?? 'admin'
   sessionRole.value = role.value
+  sessionScopes.value = s.scopes ?? []
   passwordIssue.value = s.passwordIssue ?? ''
   disabledModules.value = s.disabledModules ?? []
   absentModules.value = s.absentModules ?? []

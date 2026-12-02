@@ -56,8 +56,14 @@ export interface NavItem {
   anyModule?: string[]
   // 总览页卡片上的一句话说明
   descKey?: string
-  // 只有管理员可用的页面（接口全部需要管理员权限），只读账号不显示也不能进入
+  // 只有管理员可用的页面（接口全部需要管理员权限），普通账户不显示也不能进入
   adminOnly?: boolean
+  // 不属于功能模块、但按内置权限域鉴权的页面（如系统日志对应 logs）；普通账户按该域的授权显示
+  scopeId?: string
+  // 不属于任何权限域、任何已登录身份都可访问的页面（总览、关于、API 文档）。
+  // 普通账户只显示被授权的页面与显式标注的公开页面；新增页面若不标权限域或本字段就自动隐藏，
+  // 避免依赖管理员专属接口的页面显示出来却只能得到 403。
+  publicPage?: boolean
   // 作为标签显示在哪个汇总页里（汇总页路径，见 navRoutes.ts）；标签页不单独出现在侧边栏，
   // 路径与汇总页相同的标签（如 Web 服务的「站点」）兼作侧边栏入口
   hub?: string
@@ -80,7 +86,7 @@ export interface NavGroup {
 export const navGroups: NavGroup[] = [
   {
     titleKey: '',
-    items: [{ path: '/overview', titleKey: 'nav.items.overview.title', icon: LayoutDashboard }],
+    items: [{ path: '/overview', titleKey: 'nav.items.overview.title', icon: LayoutDashboard, publicPage: true }],
   },
   {
     titleKey: 'nav.groups.network',
@@ -156,12 +162,12 @@ export const navGroups: NavGroup[] = [
     items: [
       { path: '/perf', titleKey: 'nav.items.perf.title', icon: Gauge, moduleId: 'perf', descKey: 'nav.items.perf.desc' },
       { path: '/logs', titleKey: 'nav.items.logsHub.title', icon: ScrollText, hubRoot: true },
-      { path: '/logs/system', titleKey: 'nav.items.logs.title', icon: ScrollText, hub: '/logs' },
+      { path: '/logs/system', titleKey: 'nav.items.logs.title', icon: ScrollText, scopeId: 'logs', hub: '/logs' },
       { path: '/logs/audit', titleKey: 'nav.items.audit.title', icon: ClipboardList, adminOnly: true, hub: '/logs' },
       { path: '/logs/history', titleKey: 'nav.items.history.title', icon: History, adminOnly: true, hub: '/logs' },
       { path: '/diagnostics', titleKey: 'nav.items.diagnostics.title', icon: Stethoscope, hubRoot: true },
       { path: '/diagnostics/nettools', titleKey: 'nav.items.nettools.title', icon: Activity, moduleId: 'nettools', descKey: 'nav.items.nettools.desc', hub: '/diagnostics' },
-      { path: '/diagnostics/selfcheck', titleKey: 'nav.items.selfcheck.title', icon: ListChecks, hub: '/diagnostics' },
+      { path: '/diagnostics/selfcheck', titleKey: 'nav.items.selfcheck.title', icon: ListChecks, adminOnly: true, hub: '/diagnostics' },
       // 诊断包原在设置页（仅管理员），接口包含配置结构，保持仅管理员可见
       { path: '/diagnostics/bundle', titleKey: 'nav.items.diagBundle.title', icon: PackageOpen, adminOnly: true, hub: '/diagnostics' },
     ],
@@ -171,8 +177,8 @@ export const navGroups: NavGroup[] = [
     items: [
       { path: '/settings', titleKey: 'nav.items.settings.title', icon: Settings, adminOnly: true },
       { path: '/api-tokens', titleKey: 'nav.items.apiTokens.title', icon: KeyRound, adminOnly: true, hidden: true },
-      { path: '/api-docs', titleKey: 'nav.items.apiDocs.title', icon: BookOpen, hidden: true },
-      { path: '/about', titleKey: 'nav.items.about.title', icon: Info },
+      { path: '/api-docs', titleKey: 'nav.items.apiDocs.title', icon: BookOpen, hidden: true, publicPage: true },
+      { path: '/about', titleKey: 'nav.items.about.title', icon: Info, publicPage: true },
     ],
   },
 ]
@@ -185,11 +191,76 @@ export const disabledModules = ref<string[]>([])
 // 定制构建中没有编译进来的功能模块 ID（来自 /api/session），与已关闭的模块一样隐藏
 export const absentModules = ref<string[]>([])
 
-// 当前登录身份的角色（来自 /api/session）：'' 表示尚未读取，'admin' 或 'readonly'
+// 当前登录身份的角色（来自 /api/session）：'' 表示尚未读取，'admin' 或 'user'
 export const sessionRole = ref('')
 
-// isReadonly 为当前身份是否为只读账号；角色未读取时按管理员处理，避免误隐藏页面
-export const isReadonly = computed(() => sessionRole.value === 'readonly')
+// 普通账户被授权的模块权限（来自 /api/session，格式与 API 令牌相同）；管理员为空数组
+export const sessionScopes = ref<string[]>([])
+
+// 当前页面路径：写操作是否可用取决于当前页面所属模块的授权，由路由切换时更新
+export const currentPath = ref('')
+
+// scopeLevel 返回身份对某个权限域的级别：管理员或角色未读取时视为可写，
+// 普通账户按授权判定，写权限包含读权限。与后端 auth.MatchScopes 规则一致。
+export type ScopeLevel = 'none' | 'read' | 'write'
+export function scopeLevel(id: string): ScopeLevel {
+  if (sessionRole.value !== 'user') {
+    return 'write'
+  }
+  let level: ScopeLevel = 'none'
+  for (const raw of sessionScopes.value) {
+    const s = raw.trim()
+    if (s === '*' || s === '*:write') {
+      return 'write'
+    }
+    if (s === '*:read') {
+      if (level === 'none') {
+        level = 'read'
+      }
+      continue
+    }
+    const idx = s.lastIndexOf(':')
+    if (idx <= 0 || s.slice(0, idx) !== id) {
+      continue
+    }
+    if (s.slice(idx + 1) === 'write') {
+      return 'write'
+    }
+    if (s.slice(idx + 1) === 'read' && level === 'none') {
+      level = 'read'
+    }
+  }
+  return level
+}
+
+// scopeIdsOf 返回页面鉴权所依据的权限域：功能模块的 ID、多模块共用页面的全部模块，或内置域。
+function scopeIdsOf(i: NavItem): string[] {
+  if (i.moduleId) {
+    return [i.moduleId]
+  }
+  if (i.anyModule?.length) {
+    return i.anyModule
+  }
+  if (i.scopeId) {
+    return [i.scopeId]
+  }
+  return []
+}
+
+// isReadonly 表示当前页面的写操作是否可用。管理员始终可写；普通账户只有当前页面
+// 涉及的全部权限域都具备写权限时才能管理（多模块共用页面与后端的多权限要求一致），
+// 只有一个模块或只有读权限时隐藏写按钮。各页面沿用这个判断，无需逐个改。
+export const isReadonly = computed(() => {
+  if (sessionRole.value !== 'user') {
+    return false
+  }
+  const item = navByPath(currentPath.value)
+  const ids = item ? scopeIdsOf(item) : []
+  if (!ids.length) {
+    return true
+  }
+  return ids.some((id) => scopeLevel(id) !== 'write')
+})
 
 // moduleBuilt 判断模块是否编译进来（不论是否开启）。
 export function moduleBuilt(id: string): boolean {
@@ -206,14 +277,26 @@ export function hubTabItems(hub: string): NavItem[] {
   return (hubTabs[hub] ?? []).map((p) => navItems.find((i) => i.path === p)).filter((i): i is NavItem => !!i)
 }
 
-// itemEnabled 判断页面是否可用：所属模块开启，多个模块共用的页面只要其中一个开启；只读账号不显示管理员页面；
-// 汇总页入口只要有一个标签可用就显示。
+// itemEnabled 判断页面是否可用：所属模块开启、普通账户对该模块至少具备读权限；
+// 管理员页面只对管理员显示，无权限域且未公开标注的页面也不显示，汇总页入口只要有一个标签可用就显示。
 export function itemEnabled(i: NavItem): boolean {
-  if (i.adminOnly && isReadonly.value) {
+  if (i.adminOnly && sessionRole.value === 'user') {
     return false
   }
   if (i.hubRoot) {
     return hubTabItems(i.path).some(itemEnabled)
+  }
+  const ids = scopeIdsOf(i)
+  if (sessionRole.value === 'user') {
+    // 普通账户看不到未授权模块的页面
+    if (ids.length && !ids.some((id) => moduleEnabled(id) && scopeLevel(id) !== 'none')) {
+      return false
+    }
+    // 不属于任何权限域的页面默认隐藏：系统自检等只依赖管理员专属接口，显示出来只会得到 403。
+    // 总览、关于、API 文档等显式标注 publicPage 的页面除外。
+    if (!ids.length && !i.publicPage) {
+      return false
+    }
   }
   if (i.anyModule) {
     return i.anyModule.some((id) => moduleEnabled(id))
@@ -234,7 +317,7 @@ export const visibleNavGroups = computed(() =>
   navGroups.map((g) => ({ ...g, items: g.items.filter((i) => inSidebar(i) && itemEnabled(i)) })).filter((g) => g.items.length > 0),
 )
 
-// pathEnabled 判断路由是否可以进入：所属模块开启，且只读账号不能进入管理员页面。
+// pathEnabled 判断路由是否可以进入：所属模块开启，且普通账户只能进入被授权的页面。
 export function pathEnabled(path: string): boolean {
   const item = navByPath(path)
   return !item || itemEnabled(item)
