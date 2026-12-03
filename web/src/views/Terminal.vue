@@ -3,8 +3,8 @@
     <PageHeader v-if="!inWorkspace" :title="t('terminal.page.title')" doc="modules/terminal" :desc="t('terminal.page.desc')" :icon="SquareTerminal">
       <el-button :icon="ListTree" @click="sessionsVisible = true">{{ t('terminal.page.sessions') }}</el-button>
       <el-button :icon="Zap" @click="shortcutVisible = true">{{ t('terminal.page.shortcuts') }}</el-button>
-      <el-button :icon="SlidersHorizontal" @click="settingsVisible = true">{{ t('terminal.page.settings') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor(null)">{{ t('terminal.page.addConn') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="SlidersHorizontal" @click="settingsVisible = true">{{ t('terminal.page.settings') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor(null)">{{ t('terminal.page.addConn') }}</el-button>
     </PageHeader>
 
     <div class="terminal-page" v-show="!inWorkspace || !isMobile">
@@ -172,6 +172,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'

@@ -2,9 +2,9 @@
   <div>
     <PageHeader :title="t('cloudflared.title')" doc="modules/tunnels" :desc="t('cloudflared.desc')" :icon="Cloud">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
       <ResetConfigButton base="/api/cloudflared" :desc="t('components.resetConfig.cloudflared')" @done="onReset" />
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('cloudflared.addTunnel') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('cloudflared.addTunnel') }}</el-button>
     </PageHeader>
 
     <el-alert v-if="binError" type="warning" :title="binError" :closable="false" show-icon class="block-gap">
@@ -15,7 +15,7 @@
       <template #item="{ it, item: tn, sorting, bind }">
         <EntityCard v-bind="bind" :off="!tn.enable" :compact="compact || sorting">
           <template v-if="sorting" #lead>
-            <SortCheck :gl="gl" :id="it.id" />
+            <SortCheck v-if="!isReadonly" :gl="gl" :id="it.id" />
           </template>
           <template #title>{{ tn.name }}</template>
           <template #sub>{{ tn.mode === 'token' ? t('cloudflared.modeToken') : t('cloudflared.modeQuick') }}<template v-if="tn.remark"> · {{ tn.remark }}</template></template>
@@ -32,14 +32,14 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-switch :model-value="tn.enable" :aria-label="t('common.toggleItem', { name: tn.name || '-' })" size="small" @change="(v: boolean | string | number) => toggle(tn, Boolean(v))" />
-            <el-button text size="small" :icon="RefreshCw" :disabled="!tn.enable" @click="restart(tn)">{{ t('common.restart') }}</el-button>
+            <el-switch v-if="!isReadonly" :model-value="tn.enable" :aria-label="t('common.toggleItem', { name: tn.name || '-' })" size="small" @change="(v: boolean | string | number) => toggle(tn, Boolean(v))" />
+            <el-button v-if="!isReadonly" text size="small" :icon="RefreshCw" :disabled="!tn.enable" @click="restart(tn)">{{ t('common.restart') }}</el-button>
             <el-button v-if="tn.mode === 'token'" text size="small" :icon="Route" :title="tn.apiToken ? '' : t('cloudflared.ingressNeedsApi')" @click="ingress?.open(tn.key!, tn.name)">{{ t('cloudflared.ingressButton') }}</el-button>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(tn)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(tn, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('cloudflared.confirmDelete')" @confirm="remove(tn)">
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(tn)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(tn, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('cloudflared.confirmDelete')" @confirm="remove(tn)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -50,7 +50,7 @@
     <div class="g-card">
       <div class="g-card-head">
         <div class="g-card-title"><Terminal :size="16" />{{ t('cloudflared.program') }} <span v-if="version" class="g-card-desc">{{ version }}</span></div>
-        <el-button size="small" :icon="Save" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Save" @click="saveSettings">{{ t('common.save') }}</el-button>
       </div>
       <div class="g-card-body">
         <el-form label-width="110px" :label-position="labelPosition" class="svc-form">
@@ -61,7 +61,7 @@
       </div>
     </div>
 
-    <ProgramInstall ref="installer" :key="resetCount" base="/api/cloudflared" :active-paths="[binary]" @changed="onInstalled" />
+    <ProgramInstall v-if="!isReadonly" ref="installer" :key="resetCount" base="/api/cloudflared" :active-paths="[binary]" @changed="onInstalled" />
 
     <LogCard url="/api/cloudflared/logs" clearable />
 
@@ -109,13 +109,14 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

@@ -2,8 +2,8 @@
   <div>
     <PageHeader :title="t('cron.title')" doc="modules/tools" :desc="t('cron.desc')" :icon="CalendarClock">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('cron.addTask') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('cron.addTask') }}</el-button>
     </PageHeader>
 
     <GroupedList :gl="gl" :error="loadError" @retry="load" :compact="compact" :empty-text="t('cron.empty')">
@@ -37,13 +37,13 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-button text size="small" :icon="Play" :disabled="tk.running" @click="runNow(tk)">{{ t('cron.runNow') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="Play" :disabled="tk.running" @click="runNow(tk)">{{ t('cron.runNow') }}</el-button>
             <el-button text size="small" :icon="History" @click="showHistory(tk)">{{ t('cron.history') }}</el-button>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(tk)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(tk, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('cron.confirmDelete')" @confirm="remove(tk)">
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(tk)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(tk, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('cron.confirmDelete')" @confirm="remove(tk)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -93,7 +93,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -114,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

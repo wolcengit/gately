@@ -2,7 +2,7 @@
   <div>
     <PageHeader :title="t('guard.title')" doc="modules/guard" :desc="t('guard.desc')" :icon="ShieldBan">
       <el-button :icon="RefreshCw" @click="loadAll">{{ t('common.refresh') }}</el-button>
-      <el-button type="primary" :icon="Ban" @click="openBan">{{ t('guard.ban.add') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Ban" @click="openBan">{{ t('guard.ban.add') }}</el-button>
     </PageHeader>
 
     <!-- 防火墙状态 -->
@@ -76,7 +76,7 @@
           <!-- 操作列固定在右侧：手机上表格比屏幕宽，不固定时「解封」要横向滑到最右才看得到 -->
           <el-table-column :label="t('common.actions')" width="90" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button text size="small" type="primary" @click="unban(row.key)">{{ t('guard.ban.unban') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" type="primary" @click="unban(row.key)">{{ t('guard.ban.unban') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -88,7 +88,7 @@
         <div class="toolbar g-sticky-bar">
           <span class="help">{{ t('guard.jail.intro') }}</span>
           <div class="toolbar-actions">
-            <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
+            <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
             <CompactToggle v-model="compact" />
             <el-dropdown trigger="click" @command="addFromPreset">
               <el-button :icon="LayoutTemplate">{{ t('guard.jail.fromPreset') }}</el-button>
@@ -103,7 +103,7 @@
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
-            <el-button type="primary" :icon="Plus" @click="openJail()">{{ t('guard.jail.add') }}</el-button>
+            <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openJail()">{{ t('guard.jail.add') }}</el-button>
           </div>
         </div>
         <GroupedList :gl="gl" :error="loadError" @retry="loadAll" :compact="compact" grid :empty-text="t('guard.jail.empty')">
@@ -140,11 +140,11 @@
                 <SortMoves :gl="gl" :it="it" />
               </template>
               <template v-else #actions>
-                <el-button text size="small" :icon="Pencil" @click="openJail(j)">{{ t('common.edit') }}</el-button>
-                <el-button text size="small" :icon="CopyPlus" @click="openJail(j, true)">{{ t('common.duplicate') }}</el-button>
-                <el-popconfirm :title="t('guard.jail.deleteConfirm')" width="240" @confirm="removeJail(j)">
+                <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openJail(j)">{{ t('common.edit') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openJail(j, true)">{{ t('common.duplicate') }}</el-button>
+                <el-popconfirm v-if="!isReadonly" :title="t('guard.jail.deleteConfirm')" width="240" @confirm="removeJail(j)">
                   <template #reference>
-                    <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                    <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                   </template>
                 </el-popconfirm>
               </template>
@@ -161,7 +161,7 @@
           <div class="g-card">
             <div class="g-card-head">
               <div class="g-card-title"><Crosshair :size="16" />{{ t('guard.trap.title') }}</div>
-              <el-button type="primary" size="small" :icon="Save" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
+              <el-button v-if="!isReadonly" type="primary" size="small" :icon="Save" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
             </div>
             <div class="g-card-body">
               <div class="form-help top-help">{{ t('guard.trap.help') }} {{ t('guard.scan.handshakeHelp') }}</div>
@@ -188,7 +188,7 @@
           <div class="g-card">
             <div class="g-card-head">
               <div class="g-card-title"><Radar :size="16" />{{ t('guard.scan.title') }}</div>
-              <el-button type="primary" size="small" :icon="Save" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
+              <el-button v-if="!isReadonly" type="primary" size="small" :icon="Save" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
             </div>
             <div class="g-card-body">
               <div class="form-help top-help">{{ t('guard.scan.help') }} {{ t('guard.scan.handshakeHelp') }}</div>
@@ -221,7 +221,7 @@
         <div v-if="settings && status" class="g-card">
           <div class="g-card-head">
             <div class="g-card-title"><SlidersHorizontal :size="16" />{{ t('guard.tabs.settings') }}</div>
-            <el-button type="primary" size="small" :icon="Save" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
+            <el-button v-if="!isReadonly" type="primary" size="small" :icon="Save" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
           </div>
           <div class="g-card-body">
             <el-form label-width="150px" :label-position="labelPosition">
@@ -273,7 +273,7 @@
       </el-form>
       <template #footer>
         <el-button @click="banVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" :disabled="!banForm.key.trim()" @click="addBan">{{ t('guard.ban.submit') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" :disabled="!banForm.key.trim()" @click="addBan">{{ t('guard.ban.submit') }}</el-button>
       </template>
     </el-dialog>
 
@@ -370,7 +370,7 @@
         <el-form-item :label="testLabel">
           <el-input v-model="testLines" type="textarea" :rows="4" class="mono" :placeholder="testPlaceholder" />
           <div class="test-actions">
-            <el-button size="small" :icon="FlaskConical" :loading="testing" :disabled="!testLines.trim() || (editing.source !== 'web' && !editing.filter.trim())" @click="runTest">{{ t('common.test') }}</el-button>
+            <el-button v-if="!isReadonly" size="small" :icon="FlaskConical" :loading="testing" :disabled="!testLines.trim() || (editing.source !== 'web' && !editing.filter.trim())" @click="runTest">{{ t('common.test') }}</el-button>
             <span v-if="testResults" class="help">{{ t('guard.jail.testSummary', { matched: testResults.filter((r) => r.matched).length, total: testResults.length }) }}</span>
           </div>
           <div v-if="testResults" class="test-results">
@@ -386,7 +386,7 @@
       </el-form>
       <template #footer>
         <el-button @click="jailVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="saveJail">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="saveJail">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -398,6 +398,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

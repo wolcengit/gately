@@ -2,9 +2,9 @@
   <div>
     <PageHeader :title="t('filebrowser.title')" doc="modules/tools#filebrowser" :desc="t('filebrowser.desc')" :icon="FolderOpen">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
       <ResetConfigButton base="/api/filebrowser" :desc="t('components.resetConfig.filebrowser')" @done="onReset" />
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('filebrowser.addInstance') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('filebrowser.addInstance') }}</el-button>
     </PageHeader>
 
     <el-alert v-if="binError" type="warning" :title="binError" :closable="false" show-icon class="block-gap">
@@ -15,7 +15,7 @@
       <template #item="{ it: row, item: it, sorting, bind }">
         <EntityCard v-bind="bind" :off="!it.enable" :compact="compact || sorting">
           <template v-if="sorting" #lead>
-            <SortCheck :gl="gl" :id="row.id" />
+            <SortCheck v-if="!isReadonly" :gl="gl" :id="row.id" />
           </template>
           <template #title>{{ it.name }}</template>
           <template #sub>{{ authLabel(it.authMethod) }}<template v-if="it.remark"> · {{ it.remark }}</template></template>
@@ -35,13 +35,13 @@
             <SortMoves :gl="gl" :it="row" />
           </template>
           <template v-else #actions>
-            <el-switch :model-value="it.enable" :aria-label="t('common.toggleItem', { name: it.name || '-' })" size="small" @change="(v: boolean | string | number) => toggle(it, Boolean(v))" />
-            <el-button text size="small" :icon="RefreshCw" :disabled="!it.enable" @click="restart(it)">{{ t('common.restart') }}</el-button>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(it)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(it, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('filebrowser.confirmDelete')" width="260" @confirm="remove(it)">
+            <el-switch v-if="!isReadonly" :model-value="it.enable" :aria-label="t('common.toggleItem', { name: it.name || '-' })" size="small" @change="(v: boolean | string | number) => toggle(it, Boolean(v))" />
+            <el-button v-if="!isReadonly" text size="small" :icon="RefreshCw" :disabled="!it.enable" @click="restart(it)">{{ t('common.restart') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(it)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(it, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('filebrowser.confirmDelete')" width="260" @confirm="remove(it)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -52,7 +52,7 @@
     <div class="g-card">
       <div class="g-card-head">
         <div class="g-card-title"><Terminal :size="16" />{{ t('filebrowser.program') }} <span v-if="version" class="g-card-desc">{{ version }}</span></div>
-        <el-button size="small" :icon="Save" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Save" @click="saveSettings">{{ t('common.save') }}</el-button>
       </div>
       <div class="g-card-body">
         <el-form label-width="110px" :label-position="labelPosition" class="svc-form">
@@ -64,7 +64,7 @@
       </div>
     </div>
 
-    <ProgramInstall ref="installer" :key="resetCount" base="/api/filebrowser" :active-paths="[binary]" @changed="onInstalled" />
+    <ProgramInstall v-if="!isReadonly" ref="installer" :key="resetCount" base="/api/filebrowser" :active-paths="[binary]" @changed="onInstalled" />
 
     <LogCard url="/api/filebrowser/logs" clearable />
 
@@ -151,13 +151,14 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

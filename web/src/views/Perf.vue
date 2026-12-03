@@ -6,7 +6,7 @@
         <el-radio-button value="1h">{{ t('perf.range1h') }}</el-radio-button>
         <el-radio-button value="24h">{{ t('perf.range24h') }}</el-radio-button>
       </el-radio-group>
-      <el-button type="primary" :icon="Plus" @click="openRule()">{{ t('perf.addRule') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openRule()">{{ t('perf.addRule') }}</el-button>
     </PageHeader>
 
     <!-- 进行中的告警：已触发的在前，计时中的在后 -->
@@ -89,7 +89,7 @@
       <div class="section-head g-sticky-bar">
         <h3 class="section">{{ t('perf.rules') }}</h3>
         <div class="section-tools">
-          <ListTools :gl="glRules" size="small" />
+          <ListTools v-if="!isReadonly" :gl="glRules" size="small" />
           <CompactToggle v-model="compactRules" size="small" />
         </div>
       </div>
@@ -117,11 +117,11 @@
               <SortMoves :gl="glRules" :it="it" />
             </template>
             <template v-else #actions>
-              <el-button text size="small" :icon="Pencil" @click="openRule(r)">{{ t('common.edit') }}</el-button>
-              <el-button text size="small" :icon="CopyPlus" @click="openRule(r, true)">{{ t('common.duplicate') }}</el-button>
-              <el-popconfirm :title="t('perf.confirmDeleteRule')" @confirm="removeRule(r)">
+              <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openRule(r)">{{ t('common.edit') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openRule(r, true)">{{ t('common.duplicate') }}</el-button>
+              <el-popconfirm v-if="!isReadonly" :title="t('perf.confirmDeleteRule')" @confirm="removeRule(r)">
                 <template #reference>
-                  <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                  <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                 </template>
               </el-popconfirm>
             </template>
@@ -137,7 +137,7 @@
       <el-form :model="editing" label-width="110px" :label-position="labelPosition">
         <el-form-item v-if="!editing.key" :label="t('perf.template')">
           <div class="tpl-list">
-            <el-button v-for="tpl in templates" :key="tpl.id" size="small" round @click="applyTemplate(tpl.rule)">{{ tpl.name }}</el-button>
+            <el-button v-if="!isReadonly" v-for="tpl in templates" :key="tpl.id" size="small" round @click="applyTemplate(tpl.rule)">{{ tpl.name }}</el-button>
           </div>
         </el-form-item>
         <el-form-item :label="t('common.name')"><el-input v-model="editing.name" maxlength="64" /></el-form-item>
@@ -188,7 +188,7 @@
       </el-form>
       <template #footer>
         <el-button @click="ruleVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveRule">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveRule">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -197,6 +197,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'

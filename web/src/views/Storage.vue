@@ -2,8 +2,8 @@
   <div>
     <PageHeader :title="t('storage.title')" doc="modules/tools" :desc="t('storage.desc')" :icon="HardDrive">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('storage.addMount') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('storage.addMount') }}</el-button>
     </PageHeader>
 
     <GroupedList :gl="gl" :error="loadError" @retry="load" :compact="compact" grid :empty-text="t('storage.empty')">
@@ -25,12 +25,12 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-switch :model-value="m.enable" :aria-label="t('common.toggleItem', { name: m.name || '-' })" size="small" @change="(v: boolean) => toggle(m, v)" />
-            <el-button text size="small" :icon="Pencil" @click="openEditor(m)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(m, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('storage.confirmRemove')" @confirm="remove(m)">
+            <el-switch v-if="!isReadonly" :model-value="m.enable" :aria-label="t('common.toggleItem', { name: m.name || '-' })" size="small" @change="(v: boolean) => toggle(m, v)" />
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(m)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(m, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('storage.confirmRemove')" @confirm="remove(m)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('storage.remove') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('storage.remove') }}</el-button>
               </template>
             </el-popconfirm>
             <el-button type="primary" size="small" :icon="FolderOpen" :disabled="!m.enable" @click="browse(m)">{{ t('storage.browse') }}</el-button>
@@ -45,7 +45,7 @@
         <div class="toolbar">
           <el-button size="small" :icon="RefreshCw" @click="refresh">{{ t('common.refresh') }}</el-button>
           <template v-if="!current.readOnly">
-            <el-button size="small" :icon="FolderPlus" @click="newFolder">{{ t('storage.newFolder') }}</el-button>
+            <el-button v-if="!isReadonly" size="small" :icon="FolderPlus" @click="newFolder">{{ t('storage.newFolder') }}</el-button>
             <el-button size="small" type="primary" :icon="Upload" :loading="uploading" @click="pickFiles">{{ t('common.upload') }}</el-button>
           </template>
           <input ref="fileInput" type="file" multiple hidden @change="onPicked" />
@@ -77,8 +77,8 @@
             <template #default="{ row }">
               <el-button v-if="!row.isDir" text size="small" :icon="Download" :aria-label="t('common.download')" @click="download(row)" />
               <template v-if="!current.readOnly">
-                <el-button text size="small" :icon="Pencil" :aria-label="t('storage.rename')" @click="rename(row)" />
-                <el-popconfirm :title="row.isDir ? t('storage.confirmDeleteDir', { name: row.name }) : t('storage.confirmDeleteFile', { name: row.name })" @confirm="del(row)">
+                <el-button v-if="!isReadonly" text size="small" :icon="Pencil" :aria-label="t('storage.rename')" @click="rename(row)" />
+                <el-popconfirm v-if="!isReadonly" :title="row.isDir ? t('storage.confirmDeleteDir', { name: row.name }) : t('storage.confirmDeleteFile', { name: row.name })" @confirm="del(row)">
                   <template #reference>
                     <el-button text size="small" type="danger" :icon="Trash2" :aria-label="t('common.delete')" />
                   </template>
@@ -129,13 +129,14 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'

@@ -2,9 +2,9 @@
   <div>
     <PageHeader :title="t('ssl.title')" doc="modules/ssl" :desc="t('ssl.desc')" :icon="ShieldCheck">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('ssl.filterPlaceholder')" />
-      <el-button :icon="SlidersHorizontal" @click="openSettings">{{ t('ssl.settingsTitle') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('ssl.addCert') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('ssl.filterPlaceholder')" />
+      <el-button v-if="!isReadonly" :icon="SlidersHorizontal" @click="openSettings">{{ t('ssl.settingsTitle') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('ssl.addCert') }}</el-button>
     </PageHeader>
 
     <ModuleBanner
@@ -52,18 +52,18 @@
             <el-button v-if="c.source === 'acme'" text size="small" :icon="RotateCw" :disabled="c.state.obtaining || !c.enable" @click="renew(c)">{{ t('ssl.renew') }}</el-button>
             <el-button v-if="c.info && enabledDeploys(c).length" text size="small" :icon="Send" :loading="deploying === c.key" :disabled="!c.enable" @click="deployNow(c)">{{ t('ssl.deployNow') }}</el-button>
             <el-dropdown v-if="c.info" trigger="click" @command="(cmd: string) => download(c, cmd)">
-              <el-button text size="small" :icon="Download">{{ t('common.download') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" :icon="Download">{{ t('common.download') }}</el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="crt">{{ t('ssl.dlCrt') }}</el-dropdown-item>
-                  <el-dropdown-item command="key">{{ t('ssl.dlKey') }}</el-dropdown-item>
-                  <el-dropdown-item command="issuer" :disabled="!c.issuerPem">{{ t('ssl.dlIssuer') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="!isReadonly" command="crt">{{ t('ssl.dlCrt') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="!isReadonly" command="key">{{ t('ssl.dlKey') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="!isReadonly" command="issuer" :disabled="!c.issuerPem">{{ t('ssl.dlIssuer') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(c)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(c, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('ssl.confirmDelete')" width="240" @confirm="remove(c)">
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(c)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(c, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('ssl.confirmDelete')" width="240" @confirm="remove(c)">
               <template #reference>
                 <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
@@ -94,7 +94,7 @@
             <el-input v-model="domainsText" type="textarea" :rows="2" :placeholder="t('ssl.domainsPlaceholder')" class="mono" />
           </el-form-item>
           <el-alert v-if="ipNeedsSetup" type="warning" :closable="false" show-icon class="http-tip" :title="t(editing.acme.ca === 'custom' ? 'ssl.ipCertTipCustom' : 'ssl.ipCertTip')">
-            <el-button size="small" type="primary" link @click="applyIPCert">{{ t('ssl.ipCertApply') }}</el-button>
+            <el-button v-if="!isReadonly" size="small" type="primary" link @click="applyIPCert">{{ t('ssl.ipCertApply') }}</el-button>
           </el-alert>
           <el-divider content-position="left">{{ t('ssl.verifyMethod') }}</el-divider>
           <el-form-item :label="t('ssl.challenge')">
@@ -292,12 +292,12 @@
             <div class="form-help">{{ targets.containersError ? t('ssl.deployContainersError', { error: targets.containersError }) : t('ssl.deployContainersHelp') }}</div>
           </el-form-item>
         </div>
-        <el-button size="small" :icon="Plus" @click="addDeploy">{{ t('ssl.addDeploy') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Plus" @click="addDeploy">{{ t('ssl.addDeploy') }}</el-button>
         <el-form-item :label="t('common.enable')" class="enable-row"><el-switch v-model="editing.enable" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -310,13 +310,14 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

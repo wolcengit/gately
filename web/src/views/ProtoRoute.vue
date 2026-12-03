@@ -2,9 +2,9 @@
   <div>
     <PageHeader :title="t('protoRoute.title')" doc="modules/protoroute" :desc="t('protoRoute.desc')" :icon="Split">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('protoRoute.filterPlaceholder')" />
-      <el-button :icon="SlidersHorizontal" @click="openSettings">{{ t('protoRoute.globalSettings') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('protoRoute.addRule') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('protoRoute.filterPlaceholder')" />
+      <el-button v-if="!isReadonly" :icon="SlidersHorizontal" @click="openSettings">{{ t('protoRoute.globalSettings') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('protoRoute.addRule') }}</el-button>
     </PageHeader>
 
     <ModuleBanner v-if="settings && !settings.enable" :title="t('protoRoute.moduleOffTitle')" :loading="enabling" @enable="enableModule" />
@@ -57,7 +57,7 @@
           <Field v-if="it.item.stats.knockDenied" :label="t('protoRoute.knockDenied')" mono>{{ it.item.stats.knockDenied }}</Field>
           <Field :label="t('protoRoute.routes')" wide>
             <div v-for="(rt, i) in it.item.routes" :key="i" class="route-line" :class="{ 'route-off': rt.disabled }">
-              <el-switch
+              <el-switch v-if="!isReadonly"
                 size="small"
                 :model-value="!rt.disabled"
                 :disabled="sorting || routeToggling === it.item.key"
@@ -84,11 +84,11 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(it.item)">{{ t('common.edit') }}</el-button>
-          <el-button text size="small" :icon="CopyPlus" @click="openEditor(it.item, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('protoRoute.deleteConfirm')" @confirm="remove(it.item)">
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(it.item)">{{ t('common.edit') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(it.item, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('protoRoute.deleteConfirm')" @confirm="remove(it.item)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -127,8 +127,8 @@
                   <el-option v-for="p in routeProtocols" :key="p" :label="protoLabel(p)" :value="p" />
                 </el-select>
                 <el-input v-model="rt.name" size="small" :placeholder="t('protoRoute.routeNamePlaceholder')" class="route-title" />
-                <el-button text size="small" :icon="ArrowUp" :disabled="i === 0" @click="moveRoute(i, -1)" />
-                <el-button text size="small" :icon="ArrowDown" :disabled="i === routeForms.length - 1" @click="moveRoute(i, 1)" />
+                <el-button v-if="!isReadonly" text size="small" :icon="ArrowUp" :disabled="i === 0" @click="moveRoute(i, -1)" />
+                <el-button v-if="!isReadonly" text size="small" :icon="ArrowDown" :disabled="i === routeForms.length - 1" @click="moveRoute(i, 1)" />
                 <el-button text size="small" type="danger" :icon="Trash2" @click="routeForms.splice(i, 1)" />
               </div>
               <el-input
@@ -160,7 +160,7 @@
                 <KnockSelect v-model="rt.knock" size="small" />
               </div>
             </div>
-            <el-button :icon="Plus" size="small" @click="addRoute">{{ t('protoRoute.addRoute') }}</el-button>
+            <el-button v-if="!isReadonly" :icon="Plus" size="small" @click="addRoute">{{ t('protoRoute.addRoute') }}</el-button>
             <div class="form-help">{{ t('protoRoute.routesHelp') }}</div>
             <div class="form-help">{{ t('protoRoute.routeSwitchHelp') }}</div>
           </div>
@@ -210,7 +210,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -230,13 +230,14 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

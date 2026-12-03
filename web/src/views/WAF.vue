@@ -2,8 +2,8 @@
   <div>
     <PageHeader :title="t('waf.title')" doc="modules/waf" :desc="t('waf.desc')" :icon="ShieldHalf">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('waf.addInstance') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('waf.addInstance') }}</el-button>
     </PageHeader>
 
     <GroupedList :gl="gl" :error="loadError" @retry="load" :compact="compact" :empty-text="t('waf.empty')">
@@ -45,11 +45,11 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(w)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(w, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('waf.deleteConfirm')" width="240" @confirm="remove(w)">
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(w)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(w, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('waf.deleteConfirm')" width="240" @confirm="remove(w)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -110,7 +110,7 @@
           <el-form-item :label="t('waf.safelineAddr')">
             <div class="sl-addr">
               <el-input v-model="editing.safeline.addr" class="mono" placeholder="172.22.222.5:8000" />
-              <el-button :loading="testing" @click="testSafeLine">{{ t('waf.safelineTest') }}</el-button>
+              <el-button v-if="!isReadonly" :loading="testing" @click="testSafeLine">{{ t('waf.safelineTest') }}</el-button>
             </div>
             <div class="help block">{{ t('waf.safelineAddrHelp') }}</div>
           </el-form-item>
@@ -142,8 +142,8 @@
             </el-radio-group>
             <el-input v-model="r.remark" size="small" :placeholder="t('common.remark')" class="rs-remark" />
             <span class="rs-ops">
-              <el-button text size="small" :icon="ChevronUp" :disabled="i === 0" :aria-label="t('waf.moveUp')" :title="t('waf.moveUp')" @click="moveRuleSet(i, -1)" />
-              <el-button text size="small" :icon="ChevronDown" :disabled="i === editing.ruleSets.length - 1" :aria-label="t('waf.moveDown')" :title="t('waf.moveDown')" @click="moveRuleSet(i, 1)" />
+              <el-button v-if="!isReadonly" text size="small" :icon="ChevronUp" :disabled="i === 0" :aria-label="t('waf.moveUp')" :title="t('waf.moveUp')" @click="moveRuleSet(i, -1)" />
+              <el-button v-if="!isReadonly" text size="small" :icon="ChevronDown" :disabled="i === editing.ruleSets.length - 1" :aria-label="t('waf.moveDown')" :title="t('waf.moveDown')" @click="moveRuleSet(i, 1)" />
               <el-button text type="danger" size="small" :icon="Trash2" :aria-label="t('waf.deleteRuleSet')" @click="editing.ruleSets.splice(i, 1)" />
             </span>
           </div>
@@ -169,13 +169,14 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

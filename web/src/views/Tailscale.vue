@@ -16,9 +16,9 @@
       <div class="g-card-head g-sticky-bar">
         <div class="g-card-title"><Network :size="16" />{{ t('tailscale.instances') }} <span v-if="anyStatus?.version" class="g-card-desc">{{ anyStatus.version }}</span></div>
         <div class="head-actions">
-          <ListTools :gl="gl" size="small" />
+          <ListTools v-if="!isReadonly" :gl="gl" size="small" />
           <CompactToggle v-model="compact" size="small" />
-          <el-button type="primary" size="small" :icon="Plus" @click="openEditor()">{{ t('tailscale.addInstance') }}</el-button>
+          <el-button v-if="!isReadonly" type="primary" size="small" :icon="Plus" @click="openEditor()">{{ t('tailscale.addInstance') }}</el-button>
         </div>
       </div>
       <div class="g-card-body">
@@ -26,7 +26,7 @@
           <template #item="{ it, item: v, sorting, bind }">
             <EntityCard v-bind="bind" :off="!v.enable" :compact="compact || sorting">
               <template v-if="sorting" #lead>
-                <SortCheck :gl="gl" :id="it.id" />
+                <SortCheck v-if="!isReadonly" :gl="gl" :id="it.id" />
               </template>
               <template #title>{{ v.name }}</template>
               <template #sub><span class="mono">{{ v.loginServer || 'Tailscale' }}</span><template v-if="v.remark"> · {{ v.remark }}</template></template>
@@ -43,13 +43,13 @@
                 <SortMoves :gl="gl" :it="it" />
               </template>
               <template v-else #actions>
-                <el-switch :model-value="v.enable" :aria-label="t('common.toggleItem', { name: v.name || '-' })" size="small" @change="(x: boolean | string | number) => toggle(v.key, Boolean(x))" />
-                <el-button text size="small" :icon="RefreshCw" :disabled="!v.enable" @click="restart(v.key)">{{ t('common.restart') }}</el-button>
-                <el-button text size="small" :icon="Pencil" @click="openEditor(v)">{{ t('common.edit') }}</el-button>
-                <el-button text size="small" :icon="CopyPlus" @click="openEditor(v, true)">{{ t('common.duplicate') }}</el-button>
-                <el-popconfirm :title="t('tailscale.confirmDelete')" width="300" @confirm="remove(v.key)">
+                <el-switch v-if="!isReadonly" :model-value="v.enable" :aria-label="t('common.toggleItem', { name: v.name || '-' })" size="small" @change="(x: boolean | string | number) => toggle(v.key, Boolean(x))" />
+                <el-button v-if="!isReadonly" text size="small" :icon="RefreshCw" :disabled="!v.enable" @click="restart(v.key)">{{ t('common.restart') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(v)">{{ t('common.edit') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(v, true)">{{ t('common.duplicate') }}</el-button>
+                <el-popconfirm v-if="!isReadonly" :title="t('tailscale.confirmDelete')" width="300" @confirm="remove(v.key)">
                   <template #reference>
-                    <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                    <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                   </template>
                 </el-popconfirm>
               </template>
@@ -106,7 +106,7 @@
     <div class="g-card">
       <div class="g-card-head">
         <div class="g-card-title"><Terminal :size="16" />{{ t('tailscale.program') }}</div>
-        <el-button size="small" :icon="Save" :loading="savingSettings" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Save" :loading="savingSettings" @click="saveSettings">{{ t('common.save') }}</el-button>
       </div>
       <div class="g-card-body">
         <el-form label-width="130px" :label-position="labelPosition" class="svc-form">
@@ -191,13 +191,14 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'

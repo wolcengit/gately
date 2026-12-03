@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('netTools.title')" doc="modules/nettools" :desc="t('netTools.desc')" :icon="Activity">
-      <el-button :icon="ShieldBan" @click="openSettings">{{ t('netTools.denyList') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="ShieldBan" @click="openSettings">{{ t('netTools.denyList') }}</el-button>
     </PageHeader>
 
     <el-card shadow="never" class="card">
@@ -95,13 +95,14 @@
       <el-input v-model="denyText" type="textarea" :rows="5" class="mono" placeholder="10.0.0.0/8" />
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'

@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('sharedFileUsers.page.title')" doc="modules/tools#shared-users" :desc="t('sharedFileUsers.page.desc')" :icon="UsersRound">
-      <el-button type="primary" :icon="Save" :loading="saving" :disabled="!shared.loaded.value" @click="save">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Save" :loading="saving" :disabled="!shared.loaded.value" @click="save">{{ t('common.save') }}</el-button>
     </PageHeader>
 
     <el-alert v-if="shared.loadError.value" type="error" :title="t('sharedFileUsers.loadError', { error: shared.loadError.value })" :closable="false" show-icon class="block-gap" />
@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

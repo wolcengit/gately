@@ -5,9 +5,9 @@
         {{ allTasksCollapsed ? t('common.expandAll') : t('common.collapseAll') }}
       </el-button>
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('ddns.filterPlaceholder')" />
-      <el-button :icon="SlidersHorizontal" @click="openSettings">{{ t('ddns.globalSettings') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('ddns.addTask') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('ddns.filterPlaceholder')" />
+      <el-button v-if="!isReadonly" :icon="SlidersHorizontal" @click="openSettings">{{ t('ddns.globalSettings') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('ddns.addTask') }}</el-button>
     </PageHeader>
 
     <ModuleBanner v-if="moduleOff" :title="t('ddns.moduleOffTitle')" :desc="t('ddns.moduleOffDesc')" :loading="enabling" @enable="enableModule" />
@@ -17,7 +17,7 @@
         <div class="tpl-empty">
           <div class="tpl-empty-title">{{ t('ddns.templates.title') }}</div>
           <div class="tpl-empty-list">
-            <el-button v-for="tp in DDNS_TEMPLATES" :key="tp.id" :data-tpl="tp.id" @click="openTemplate(tp)">{{ t(`ddns.templates.${tp.id}`) }}</el-button>
+            <el-button v-if="!isReadonly" v-for="tp in DDNS_TEMPLATES" :key="tp.id" :data-tpl="tp.id" @click="openTemplate(tp)">{{ t(`ddns.templates.${tp.id}`) }}</el-button>
           </div>
         </div>
       </template>
@@ -108,12 +108,12 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-button text size="small" :icon="RefreshCw" :disabled="!taskActive(tk) || !tk.state.running" @click="sync(tk, false)">{{ t('ddns.check') }}</el-button>
-            <el-button text size="small" :icon="Zap" :disabled="!taskActive(tk) || !tk.state.running" @click="sync(tk, true)">{{ t('ddns.forceSync') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="RefreshCw" :disabled="!taskActive(tk) || !tk.state.running" @click="sync(tk, false)">{{ t('ddns.check') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="Zap" :disabled="!taskActive(tk) || !tk.state.running" @click="sync(tk, true)">{{ t('ddns.forceSync') }}</el-button>
             <el-button v-if="tk.records.length > 1" text size="small" :icon="ArrowUpDown" @click="openRecordSort(tk)">{{ t('ddns.sortRecords') }}</el-button>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(tk)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(tk, true)">{{ t('common.duplicate') }}</el-button>
-            <el-button text size="small" type="danger" :icon="Trash2" @click="remove(tk)">{{ t('common.delete') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(tk)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(tk, true)">{{ t('common.duplicate') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2" @click="remove(tk)">{{ t('common.delete') }}</el-button>
           </template>
         </EntityCard>
       </template>
@@ -209,8 +209,8 @@
             </div>
             <el-empty v-if="!editing.records.length" :description="t('ddns.noRecordsYet')" :image-size="60" />
             <div class="records-ops">
-              <el-button size="small" :icon="Plus" @click="addRecord('A')">{{ t('ddns.addV4') }}</el-button>
-              <el-button size="small" :icon="Plus" @click="addRecord('AAAA')">{{ t('ddns.addV6') }}</el-button>
+              <el-button v-if="!isReadonly" size="small" :icon="Plus" @click="addRecord('A')">{{ t('ddns.addV4') }}</el-button>
+              <el-button v-if="!isReadonly" size="small" :icon="Plus" @click="addRecord('AAAA')">{{ t('ddns.addV6') }}</el-button>
               <el-button size="small" :icon="ListPlus" data-test="ddns-batch-open" @click="batchVisible = true">{{ t('ddns.batchAdd') }}</el-button>
               <el-button v-if="editing.records.length > 1" size="small" :icon="ArrowUpDown" @click="openEditingRecordSort">{{ t('ddns.sortRecords') }}</el-button>
             </div>
@@ -244,7 +244,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -261,7 +261,7 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="settingsSaving" @click="submitSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="settingsSaving" @click="submitSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -278,13 +278,14 @@
       <div v-else class="form-help">{{ t('ddns.deleteRemoteUnsupported', { provider: delDlg.provider }) }}</div>
       <template #footer>
         <el-button @click="delDlg.visible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="danger" :loading="delDlg.loading" @click="confirmDelete">{{ delDlg.confirmText }}</el-button>
+        <el-button v-if="!isReadonly" type="danger" :loading="delDlg.loading" @click="confirmDelete">{{ delDlg.confirmText }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'

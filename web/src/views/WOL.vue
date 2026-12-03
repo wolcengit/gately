@@ -2,12 +2,12 @@
   <div>
     <PageHeader :title="t('wol.title')" doc="modules/tools" :desc="t('wol.desc')" :icon="Power">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
       <!-- 巴法云语音控制：按钮上的圆点表示连接状态 -->
-      <el-button :icon="Mic" @click="openBemfa">
+      <el-button v-if="!isReadonly" :icon="Mic" @click="openBemfa">
         {{ t('wol.bemfa') }}<span v-if="bemfa.settings.enable" class="dot" :class="bemfaDot" />
       </el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('wol.addDevice') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('wol.addDevice') }}</el-button>
     </PageHeader>
 
     <GroupedList :gl="gl" :error="loadError" @retry="load" :compact="compact" grid :empty-text="t('wol.empty')">
@@ -33,12 +33,12 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(d)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(d, true)">{{ t('common.duplicate') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(d)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(d, true)">{{ t('common.duplicate') }}</el-button>
             <el-button v-if="d.shutdownMode === 'agent'" text size="small" :icon="Plug" @click="openAgent(d)">{{ t('wol.agent') }}</el-button>
-            <el-popconfirm :title="t('wol.confirmDelete')" @confirm="remove(d)">
+            <el-popconfirm v-if="!isReadonly" :title="t('wol.confirmDelete')" @confirm="remove(d)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
             <!-- 客户端方式支持关机、重启、睡眠，收在下拉菜单里，选择后再确认 -->
@@ -59,7 +59,7 @@
                 <el-button size="small" :icon="PowerOff" :loading="stopping[d.key ?? '']" class="wake">{{ t('wol.shutdown') }}</el-button>
               </template>
             </el-popconfirm>
-            <el-button type="primary" size="small" :icon="Zap" :loading="waking[d.key ?? '']" class="wake" @click="wake(d)">{{ t('wol.wake') }}</el-button>
+            <el-button v-if="!isReadonly" type="primary" size="small" :icon="Zap" :loading="waking[d.key ?? '']" class="wake" @click="wake(d)">{{ t('wol.wake') }}</el-button>
           </template>
         </EntityCard>
       </template>
@@ -147,7 +147,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -172,7 +172,7 @@
       </el-form>
       <template #footer>
         <el-button @click="bemfaVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="bemfaSaving" @click="saveBemfa">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="bemfaSaving" @click="saveBemfa">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -181,6 +181,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'

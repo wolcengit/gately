@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('ftp.title')" doc="modules/tools#ftp" :desc="t('ftp.desc')" :icon="HardDrive">
-      <el-button type="primary" :icon="Save" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Save" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
     </PageHeader>
 
     <el-alert v-if="error && settings?.enable" type="error" :title="error" :closable="false" show-icon class="block-gap" />
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

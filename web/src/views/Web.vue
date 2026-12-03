@@ -20,10 +20,10 @@
       <el-button v-if="canSort" :type="sortMode ? 'primary' : 'default'" :icon="ArrowUpDown" @click="sel.toggleSortMode()">
         {{ sortMode ? t('groupSort.sortDone') : t('groupSort.sort') }}
       </el-button>
-      <el-button :icon="FileInput" @click="nginxImport?.open()">{{ t('web.importNginx') }}</el-button>
-      <el-button :icon="SlidersHorizontal" @click="openSettings">{{ t('web.globalSettings') }}</el-button>
-      <el-button :icon="Plus" @click="openListener()">{{ t('web.addListener') }}</el-button>
-      <el-button type="primary" :icon="WandSparkles" data-testid="quick-site" @click="quickSite?.open()">{{ t('quickSite.button') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="FileInput" @click="nginxImport?.open()">{{ t('web.importNginx') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="SlidersHorizontal" @click="openSettings">{{ t('web.globalSettings') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="Plus" @click="openListener()">{{ t('web.addListener') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="WandSparkles" data-testid="quick-site" @click="quickSite?.open()">{{ t('quickSite.button') }}</el-button>
     </PageHeader>
 
     <ModuleBanner v-if="moduleOff" :title="t('web.moduleOffTitle')" :desc="t('web.moduleOffDesc')" :loading="enabling" @enable="enableModule" />
@@ -41,8 +41,8 @@
       @enable="(v: boolean) => batchEnable(v)"
       @remove="batchRemove"
     >
-      <el-button size="small" :icon="Globe" :disabled="!sel.selected.value.size || busy" @click="openBatch('domains')">{{ t('webBatch.domains') }}</el-button>
-      <el-button size="small" :icon="ListChecks" :disabled="!sel.selected.value.size || busy" @click="openBatch('options')">{{ t('webBatch.options') }}</el-button>
+      <el-button v-if="!isReadonly" size="small" :icon="Globe" :disabled="!sel.selected.value.size || busy" @click="openBatch('domains')">{{ t('webBatch.domains') }}</el-button>
+      <el-button v-if="!isReadonly" size="small" :icon="ListChecks" :disabled="!sel.selected.value.size || busy" @click="openBatch('options')">{{ t('webBatch.options') }}</el-button>
       <el-button v-if="listeners.length > 1" size="small" :icon="ArrowRightLeft" :disabled="!sel.selected.value.size || busy" @click="openBatch('move')">{{ t('webBatch.move') }}</el-button>
     </SortToolbar>
     <WebBatch ref="batchDialog" :waf-instances="wafInstances" :listeners="moveListeners" @done="onBatchDone" />
@@ -65,7 +65,7 @@
         @update:collapsed="(v: boolean) => setCollapsed(l.key, v)"
       >
         <template #lead>
-          <el-switch :model-value="l.enable" :aria-label="t('common.toggleItem', { name: l.name || '-' })" @change="(v: string | number | boolean) => toggleListener(l, Boolean(v))" />
+          <el-switch v-if="!isReadonly" :model-value="l.enable" :aria-label="t('common.toggleItem', { name: l.name || '-' })" @change="(v: string | number | boolean) => toggleListener(l, Boolean(v))" />
         </template>
         <template #title>
           <span>{{ l.name || t('web.unnamedListener') }}</span>
@@ -189,8 +189,8 @@
               <div v-if="sortMode" class="site-actions">
                 <template v-if="!item.item.isDefault">
                   <GripVertical v-if="!isMobile" :size="16" class="grip" />
-                  <el-button text size="small" :icon="ChevronUp" :disabled="!item.canUp" :aria-label="t('groupSort.moveUp')" :title="t('groupSort.moveUp')" @click="moveSite(l, item.id, -1)" />
-                  <el-button text size="small" :icon="ChevronDown" :disabled="!item.canDown" :aria-label="t('groupSort.moveDown')" :title="t('groupSort.moveDown')" @click="moveSite(l, item.id, 1)" />
+                  <el-button v-if="!isReadonly" text size="small" :icon="ChevronUp" :disabled="!item.canUp" :aria-label="t('groupSort.moveUp')" :title="t('groupSort.moveUp')" @click="moveSite(l, item.id, -1)" />
+                  <el-button v-if="!isReadonly" text size="small" :icon="ChevronDown" :disabled="!item.canDown" :aria-label="t('groupSort.moveDown')" :title="t('groupSort.moveDown')" @click="moveSite(l, item.id, 1)" />
                 </template>
                 <span v-else class="meta">{{ t('web.defaultSiteLast') }}</span>
               </div>
@@ -198,7 +198,7 @@
                 <el-button v-if="l.running" text size="small" :icon="BarChart3" :title="t('web.stats')" @click="openStats(l, item.item)">{{ t('web.stats') }}</el-button>
                 <el-button v-if="l.running" text size="small" :icon="Cable" :title="t('web.connections')" @click="openConns(l, item.item)">{{ t('web.connections') }}</el-button>
                 <el-button v-if="!item.item.isDefault" text size="small" :icon="FileText" :title="t('web.siteLogs')" @click="openLogs(l, item.item)">{{ t('web.siteLogs') }}</el-button>
-                <el-button text size="small" :icon="Pencil" :title="t('common.edit')" @click="openSite(l, item.item)">{{ t('common.edit') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" :icon="Pencil" :title="t('common.edit')" @click="openSite(l, item.item)">{{ t('common.edit') }}</el-button>
                 <el-button v-if="!item.item.isDefault" text size="small" :icon="CopyPlus" :title="t('web.copySite')" :aria-label="t('web.copySite')" @click="openSite(l, item.item, true)">{{ t('common.duplicate') }}</el-button>
                 <el-popconfirm v-if="item.item.isDefault" :title="t('web.resetDefaultConfirm')" width="260" @confirm="resetDefaultSite(l)">
                   <template #reference>
@@ -230,20 +230,20 @@
           </div>
         </template>
         <template v-if="sortMode" #actions>
-          <el-button text size="small" :icon="ChevronUp" :disabled="li === 0" @click="moveListener(li, -1)">{{ t('groupSort.moveUp') }}</el-button>
-          <el-button text size="small" :icon="ChevronDown" :disabled="li === listeners.length - 1" @click="moveListener(li, 1)">{{ t('groupSort.moveDown') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" :icon="ChevronUp" :disabled="li === 0" @click="moveListener(li, -1)">{{ t('groupSort.moveUp') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" :icon="ChevronDown" :disabled="li === listeners.length - 1" @click="moveListener(li, 1)">{{ t('groupSort.moveDown') }}</el-button>
         </template>
         <template v-else #actions>
-          <el-button text size="small" type="primary" :icon="Plus" @click="openSite(l)">{{ t('web.addSite') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" type="primary" :icon="Plus" @click="openSite(l)">{{ t('web.addSite') }}</el-button>
           <!-- 默认站点未配置时不在站点列表中显示，这里提供配置入口 -->
           <el-button v-if="!hasDefaultRow(l)" text size="small" :icon="Shield" @click="openDefaultSite(l)">{{ t('web.setDefaultSite') }}</el-button>
-          <el-button text size="small" :icon="Pencil" @click="openListener(l)">{{ t('web.editListener') }}</el-button>
-          <el-button text size="small" :icon="CopyPlus" @click="openListener(l, true)">{{ t('web.copyListener') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openListener(l)">{{ t('web.editListener') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openListener(l, true)">{{ t('web.copyListener') }}</el-button>
           <!-- 规则的存储与执行都在入侵防护，这里只是带上监听跳过去创建 -->
           <el-button text size="small" :icon="ShieldBan" :title="t('web.probeRuleHelp')" @click="router.push({ name: 'guard', query: { webProbe: l.key } })">{{ t('web.probeRule') }}</el-button>
-          <el-popconfirm :title="t('web.deleteListenerConfirm')" width="240" @confirm="removeListener(l)">
+          <el-popconfirm v-if="!isReadonly" :title="t('web.deleteListenerConfirm')" width="240" @confirm="removeListener(l)">
             <template #reference>
-              <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
             </template>
           </el-popconfirm>
         </template>
@@ -340,7 +340,7 @@
       </el-form>
       <template #footer>
         <el-button @click="listenerVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="saveListener">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="saveListener">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -542,7 +542,7 @@
                     <el-button text type="danger" :icon="Trash2" :aria-label="t('common.delete')" @click="site.identityHeaders.splice(i, 1)" />
                   </div>
                   <div class="identity-actions">
-                    <el-button size="small" :icon="Plus" @click="addIdentityHeader">{{ t('web.addIdentityHeader') }}</el-button>
+                    <el-button v-if="!isReadonly" size="small" :icon="Plus" @click="addIdentityHeader">{{ t('web.addIdentityHeader') }}</el-button>
                     <el-button v-if="missingIdentityPresets.length" size="small" @click="addIdentityPresets">{{ t('web.addIdentityPresets') }}</el-button>
                   </div>
                   <div class="form-help">{{ t('web.identityHeadersHelp') }}</div>
@@ -639,7 +639,7 @@
       </el-form>
       <template #footer>
         <el-button @click="siteVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="saveSite">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="saveSite">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -694,7 +694,7 @@
           <div class="marker-key">
             <SecretInput v-model="settings.authMarkerKey" class="mono" :placeholder="t('web.authMarkerKeyPlaceholder')" :reveal="secretOf('/api/webservice/settings/secrets/marker', 'authMarkerKey')" />
             <el-button @click="generateMarkerKey">{{ t('web.authMarkerGenerate') }}</el-button>
-            <el-button :disabled="!settings.authMarkerKey" @click="copyMarkerKey">{{ t('common.copy') }}</el-button>
+            <el-button v-if="!isReadonly" :disabled="!settings.authMarkerKey" @click="copyMarkerKey">{{ t('common.copy') }}</el-button>
           </div>
           <div class="form-help">{{ t('web.authMarkerKeyHelp') }}</div>
         </el-form-item>
@@ -725,7 +725,7 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
     <NginxImport ref="nginxImport" @imported="load" />
@@ -736,6 +736,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, effectScope, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

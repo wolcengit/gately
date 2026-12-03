@@ -2,9 +2,9 @@
   <div>
     <PageHeader :title="t('knock.title')" doc="modules/knock" :desc="t('knock.desc')" :icon="KeyRound">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
-      <el-button :icon="Settings2" @click="openSettings">{{ t('knock.settings.button') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('knock.rule.add') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
+      <el-button v-if="!isReadonly" :icon="Settings2" @click="openSettings">{{ t('knock.settings.button') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('knock.rule.add') }}</el-button>
     </PageHeader>
 
     <!-- 运行状态：敲门端口、防火墙拦截与报文统计 -->
@@ -80,7 +80,7 @@
               <span v-else class="muted">{{ t('knock.grants.gatelyOnly') }}</span>
               <span class="remain">{{ t('knock.grants.remain', { t: remainText(g.until) }) }}</span>
             </div>
-            <el-popconfirm :title="t('knock.grants.revokeConfirm')" @confirm="revoke(g)">
+            <el-popconfirm v-if="!isReadonly" :title="t('knock.grants.revokeConfirm')" @confirm="revoke(g)">
               <template #reference>
                 <el-button text size="small" type="danger" :icon="Lock" class="grant-revoke">{{ t('knock.grants.revoke') }}</el-button>
               </template>
@@ -128,11 +128,11 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(r)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(r, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('knock.rule.confirmDelete')" @confirm="remove(r)">
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(r)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(r, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('knock.rule.confirmDelete')" @confirm="remove(r)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
             <!-- 没有端口的规则只经网页登录放行，不接受敲门报文，没有客户端命令 -->
@@ -203,8 +203,8 @@
               <div class="identity-head">
                 <el-switch v-model="id.enable" :aria-label="t('common.toggleItem', { name: id.name || '-' })" />
                 <el-input v-model="id.name" class="identity-name" :placeholder="t('knock.identity.namePlaceholder')" data-test="identity-name" />
-                <el-button text size="small" :icon="KeyRound" :type="openIdentities.has(id) ? 'primary' : undefined" data-test="identity-keys" @click="toggleIdentity(id)">{{ t('knock.identity.keys') }}</el-button>
-                <el-button text size="small" type="danger" :icon="Trash2" :aria-label="t('common.delete')" data-test="identity-remove" @click="removeIdentity(i)" />
+                <el-button v-if="!isReadonly" text size="small" :icon="KeyRound" :type="openIdentities.has(id) ? 'primary' : undefined" data-test="identity-keys" @click="toggleIdentity(id)">{{ t('knock.identity.keys') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2" :aria-label="t('common.delete')" data-test="identity-remove" @click="removeIdentity(i)" />
               </div>
               <div v-if="openIdentities.has(id)" class="identity-keys">
                 <div class="key-label">{{ t('knock.rule.encKey') }}</div>
@@ -221,7 +221,7 @@
                 <el-input v-model="id.remark" />
               </div>
             </div>
-            <el-button size="small" :icon="UserPlus" :disabled="!editing.ports.length || (editing.identities?.length ?? 0) >= maxIdentities" data-test="identity-add" @click="addIdentity">{{ t('knock.identity.add') }}</el-button>
+            <el-button v-if="!isReadonly" size="small" :icon="UserPlus" :disabled="!editing.ports.length || (editing.identities?.length ?? 0) >= maxIdentities" data-test="identity-add" @click="addIdentity">{{ t('knock.identity.add') }}</el-button>
             <div v-if="!editing.ports.length" class="form-help">{{ t('knock.identity.needPorts') }}</div>
           </div>
         </el-form-item>
@@ -237,7 +237,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -268,7 +268,7 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -336,6 +336,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, reactive, ref, shallowReactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'

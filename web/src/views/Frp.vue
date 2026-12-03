@@ -2,7 +2,7 @@
   <div>
     <PageHeader :title="t('frp.title')" doc="modules/tunnels#frp" :desc="t('frp.desc')" :icon="Waypoints">
       <ResetConfigButton base="/api/frp" :desc="t('components.resetConfig.frp')" @done="onReset" />
-      <el-button :icon="FileUp" @click="openImport">{{ t('frp.importConfig') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="FileUp" @click="openImport">{{ t('frp.importConfig') }}</el-button>
     </PageHeader>
 
     <el-tabs v-model="tab">
@@ -11,9 +11,9 @@
           <div class="g-card-head g-sticky-bar">
             <div class="g-card-title"><Plug :size="16" />{{ t('frp.clientInstances') }} <span v-if="settings?.frpc.version" class="g-card-desc">{{ settings.frpc.version }}</span></div>
             <div class="head-actions">
-              <ListTools :gl="glClients" size="small" />
+              <ListTools v-if="!isReadonly" :gl="glClients" size="small" />
               <CompactToggle v-model="compactClients" size="small" />
-              <el-button type="primary" size="small" :icon="Plus" @click="openClient()">{{ t('frp.addClient') }}</el-button>
+              <el-button v-if="!isReadonly" type="primary" size="small" :icon="Plus" @click="openClient()">{{ t('frp.addClient') }}</el-button>
             </div>
           </div>
           <div class="g-card-body">
@@ -21,7 +21,7 @@
               <template #item="{ it, item: c, sorting, bind }">
                 <EntityCard v-bind="bind" :off="!c.enable" :compact="compactClients || sorting">
                   <template v-if="sorting" #lead>
-                    <SortCheck :gl="glClients" :id="it.id" />
+                    <SortCheck v-if="!isReadonly" :gl="glClients" :id="it.id" />
                   </template>
                   <template #title>{{ c.name }}</template>
                   <template #sub><span class="mono">{{ hostPort(c.serverAddr || t('frp.notFilled'), c.serverPort) }}</span><template v-if="c.remark"> · {{ c.remark }}</template></template>
@@ -34,13 +34,13 @@
                     <SortMoves :gl="glClients" :it="it" />
                   </template>
                   <template v-else #actions>
-                    <el-switch :model-value="c.enable" :aria-label="t('common.toggleItem', { name: c.name || '-' })" size="small" @change="(v: boolean | string | number) => toggleInstance('clients', c.key, Boolean(v))" />
-                    <el-button text size="small" :icon="RefreshCw" :disabled="!c.enable" @click="restart('clients', c.key)">{{ t('common.restart') }}</el-button>
-                    <el-button text size="small" :icon="Pencil" @click="openClient(c)">{{ t('common.edit') }}</el-button>
-                    <el-button text size="small" :icon="CopyPlus" @click="openClient(c, true)">{{ t('common.duplicate') }}</el-button>
-                    <el-popconfirm :title="proxiesOf(c.key).length ? t('frp.confirmDeleteClientProxies', { count: proxiesOf(c.key).length }) : t('frp.confirmDeleteClient')" width="260" @confirm="removeInstance('clients', c.key)">
+                    <el-switch v-if="!isReadonly" :model-value="c.enable" :aria-label="t('common.toggleItem', { name: c.name || '-' })" size="small" @change="(v: boolean | string | number) => toggleInstance('clients', c.key, Boolean(v))" />
+                    <el-button v-if="!isReadonly" text size="small" :icon="RefreshCw" :disabled="!c.enable" @click="restart('clients', c.key)">{{ t('common.restart') }}</el-button>
+                    <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openClient(c)">{{ t('common.edit') }}</el-button>
+                    <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openClient(c, true)">{{ t('common.duplicate') }}</el-button>
+                    <el-popconfirm v-if="!isReadonly" :title="proxiesOf(c.key).length ? t('frp.confirmDeleteClientProxies', { count: proxiesOf(c.key).length }) : t('frp.confirmDeleteClient')" width="260" @confirm="removeInstance('clients', c.key)">
                       <template #reference>
-                        <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                        <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                       </template>
                     </el-popconfirm>
                   </template>
@@ -54,14 +54,14 @@
           <div class="g-card-head g-sticky-bar g-sticky-desktop">
             <div class="g-card-title"><ArrowRightLeft :size="16" />{{ t('frp.proxies') }} <span class="g-card-desc">{{ t('frp.proxiesDesc') }}</span></div>
             <div class="head-actions">
-              <ListTools :gl="glProxies" size="small" :placeholder="t('frp.proxyFilterPlaceholder')" />
+              <ListTools v-if="!isReadonly" :gl="glProxies" size="small" :placeholder="t('frp.proxyFilterPlaceholder')" />
               <el-select v-if="clients.length > 1" v-model="proxyFilter" size="small" class="w-160" :disabled="glProxies.sortMode.value" :empty-values="[null, undefined]">
                 <el-option :label="t('frp.allClients')" value="" />
                 <el-option v-for="c in clients" :key="c.key" :label="c.name" :value="c.key" />
               </el-select>
               <CompactToggle v-model="compactProxies" size="small" />
               <el-tooltip :content="t('frp.needClient')" :disabled="clients.length > 0" placement="top">
-                <span><el-button size="small" :icon="Plus" :disabled="!clients.length" @click="openProxy()">{{ t('frp.addProxy') }}</el-button></span>
+                <span><el-button v-if="!isReadonly" size="small" :icon="Plus" :disabled="!clients.length" @click="openProxy()">{{ t('frp.addProxy') }}</el-button></span>
               </el-tooltip>
             </div>
           </div>
@@ -70,7 +70,7 @@
               <template #item="{ it, item: p, sorting, bind }">
                 <EntityCard v-bind="bind" :off="!p.enable || !clientOf(p)?.enable" :compact="compactProxies || sorting">
                   <template v-if="sorting" #lead>
-                    <SortCheck :gl="glProxies" :id="it.id" />
+                    <SortCheck v-if="!isReadonly" :gl="glProxies" :id="it.id" />
                   </template>
                   <template #title>{{ p.name }}</template>
                   <template v-if="p.remark" #sub>{{ p.remark }}</template>
@@ -92,12 +92,12 @@
                     <SortMoves :gl="glProxies" :it="it" />
                   </template>
                   <template v-else #actions>
-                    <el-switch :model-value="p.enable" :aria-label="t('common.toggleItem', { name: p.name || '-' })" size="small" @change="(v: boolean | string | number) => toggleProxy(p, Boolean(v))" />
-                    <el-button text size="small" :icon="Pencil" @click="openProxy(p)">{{ t('common.edit') }}</el-button>
-                    <el-button text size="small" :icon="CopyPlus" @click="openProxy(p, true)">{{ t('common.duplicate') }}</el-button>
-                    <el-popconfirm :title="t('frp.confirmDeleteProxy')" @confirm="removeProxy(p)">
+                    <el-switch v-if="!isReadonly" :model-value="p.enable" :aria-label="t('common.toggleItem', { name: p.name || '-' })" size="small" @change="(v: boolean | string | number) => toggleProxy(p, Boolean(v))" />
+                    <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openProxy(p)">{{ t('common.edit') }}</el-button>
+                    <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openProxy(p, true)">{{ t('common.duplicate') }}</el-button>
+                    <el-popconfirm v-if="!isReadonly" :title="t('frp.confirmDeleteProxy')" @confirm="removeProxy(p)">
                       <template #reference>
-                        <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                        <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                       </template>
                     </el-popconfirm>
                   </template>
@@ -113,9 +113,9 @@
           <div class="g-card-head g-sticky-bar">
             <div class="g-card-title"><Server :size="16" />{{ t('frp.serverInstances') }} <span v-if="settings?.frps.version" class="g-card-desc">{{ settings.frps.version }}</span></div>
             <div class="head-actions">
-              <ListTools :gl="glServers" size="small" />
+              <ListTools v-if="!isReadonly" :gl="glServers" size="small" />
               <CompactToggle v-model="compactServers" size="small" />
-              <el-button type="primary" size="small" :icon="Plus" @click="openServer()">{{ t('frp.addServer') }}</el-button>
+              <el-button v-if="!isReadonly" type="primary" size="small" :icon="Plus" @click="openServer()">{{ t('frp.addServer') }}</el-button>
             </div>
           </div>
           <div class="g-card-body">
@@ -123,7 +123,7 @@
               <template #item="{ it, item: s, sorting, bind }">
                 <EntityCard v-bind="bind" :off="!s.enable" :compact="compactServers || sorting">
                   <template v-if="sorting" #lead>
-                    <SortCheck :gl="glServers" :id="it.id" />
+                    <SortCheck v-if="!isReadonly" :gl="glServers" :id="it.id" />
                   </template>
                   <template #title>{{ s.name }}</template>
                   <template #sub><span class="mono">{{ hostPort(s.bindAddr, s.bindPort) }}</span><template v-if="s.remark"> · {{ s.remark }}</template></template>
@@ -145,13 +145,13 @@
                     <SortMoves :gl="glServers" :it="it" />
                   </template>
                   <template v-else #actions>
-                    <el-switch :model-value="s.enable" :aria-label="t('common.toggleItem', { name: s.name || '-' })" size="small" @change="(v: boolean | string | number) => toggleInstance('servers', s.key, Boolean(v))" />
-                    <el-button text size="small" :icon="RefreshCw" :disabled="!s.enable" @click="restart('servers', s.key)">{{ t('common.restart') }}</el-button>
-                    <el-button text size="small" :icon="Pencil" @click="openServer(s)">{{ t('common.edit') }}</el-button>
-                    <el-button text size="small" :icon="CopyPlus" @click="openServer(s, true)">{{ t('common.duplicate') }}</el-button>
-                    <el-popconfirm :title="t('frp.confirmDeleteServer')" @confirm="removeInstance('servers', s.key)">
+                    <el-switch v-if="!isReadonly" :model-value="s.enable" :aria-label="t('common.toggleItem', { name: s.name || '-' })" size="small" @change="(v: boolean | string | number) => toggleInstance('servers', s.key, Boolean(v))" />
+                    <el-button v-if="!isReadonly" text size="small" :icon="RefreshCw" :disabled="!s.enable" @click="restart('servers', s.key)">{{ t('common.restart') }}</el-button>
+                    <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openServer(s)">{{ t('common.edit') }}</el-button>
+                    <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openServer(s, true)">{{ t('common.duplicate') }}</el-button>
+                    <el-popconfirm v-if="!isReadonly" :title="t('frp.confirmDeleteServer')" @confirm="removeInstance('servers', s.key)">
                       <template #reference>
-                        <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                        <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                       </template>
                     </el-popconfirm>
                   </template>
@@ -167,7 +167,7 @@
     <div class="g-card">
       <div class="g-card-head">
         <div class="g-card-title"><Terminal :size="16" />{{ t('frp.program') }}</div>
-        <el-button size="small" :icon="Save" :loading="savingSettings" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Save" :loading="savingSettings" @click="saveSettings">{{ t('common.save') }}</el-button>
       </div>
       <div class="g-card-body">
         <el-form label-width="110px" :label-position="labelPosition" class="svc-form">
@@ -246,7 +246,7 @@
       </el-form>
       <template #footer>
         <el-button @click="clientVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="savingInstance" @click="saveClient">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="savingInstance" @click="saveClient">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -342,7 +342,7 @@
       </el-form>
       <template #footer>
         <el-button @click="serverVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="savingInstance" @click="saveServer">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="savingInstance" @click="saveServer">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -395,8 +395,8 @@
       </div>
       <template #footer>
         <el-button @click="importVisible = false">{{ t('common.close') }}</el-button>
-        <el-button :loading="importing" :disabled="!importText.trim()" @click="runImport(false)">{{ t('frp.parsePreview') }}</el-button>
-        <el-button type="primary" :loading="importing" :disabled="!importPreview || importPreview.applied" @click="runImport(true)">{{ t('common.import') }}</el-button>
+        <el-button v-if="!isReadonly" :loading="importing" :disabled="!importText.trim()" @click="runImport(false)">{{ t('frp.parsePreview') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="importing" :disabled="!importPreview || importPreview.applied" @click="runImport(true)">{{ t('common.import') }}</el-button>
       </template>
     </el-dialog>
 
@@ -445,13 +445,14 @@
       </el-form>
       <template #footer>
         <el-button @click="proxyVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveProxy">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveProxy">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'

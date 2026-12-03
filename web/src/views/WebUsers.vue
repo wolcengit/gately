@@ -37,8 +37,8 @@
           <div class="notice">{{ t('webUsers.sites.help') }}</div>
           <div v-if="sites.length" class="toolbar g-sticky-bar">
             <el-input v-model="keyword" clearable :prefix-icon="Search" :placeholder="t('webUsers.sites.search')" class="w-260" />
-            <el-button size="small" :disabled="!selectable.length" @click="setVisible(true)">{{ t('webUsers.sites.checkVisible') }}</el-button>
-            <el-button size="small" :disabled="!selectable.length" @click="setVisible(false)">{{ t('webUsers.sites.uncheckVisible') }}</el-button>
+            <el-button v-if="!isReadonly" size="small" :disabled="!selectable.length" @click="setVisible(true)">{{ t('webUsers.sites.checkVisible') }}</el-button>
+            <el-button v-if="!isReadonly" size="small" :disabled="!selectable.length" @click="setVisible(false)">{{ t('webUsers.sites.uncheckVisible') }}</el-button>
             <el-button size="small" :icon="allFolded ? ChevronsUpDown : ChevronsDownUp" @click="foldAll(!allFolded)">
               {{ allFolded ? t('common.expandAll') : t('common.collapseAll') }}
             </el-button>
@@ -96,7 +96,7 @@
         </div>
         <div class="g-card-body look-row">
           <span>{{ t('loginPage.current') }}<b>{{ t(`loginPage.styles.${lookStyle || LOGIN_STYLE_DEFAULT}`) }}</b></span>
-          <el-button size="small" type="primary" plain data-test="edit-login-page" @click="lookVisible = true">{{ t('loginPage.edit') }}</el-button>
+          <el-button v-if="!isReadonly" size="small" type="primary" plain data-test="edit-login-page" @click="lookVisible = true">{{ t('loginPage.edit') }}</el-button>
         </div>
       </div>
       <LoginPageEditor v-if="lookVisible" v-model="lookVisible" @saved="(s) => (lookStyle = s)" @closed="lookVisible = false" />
@@ -119,6 +119,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

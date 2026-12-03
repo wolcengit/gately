@@ -2,9 +2,9 @@
   <div>
     <PageHeader :title="t('stun.title')" doc="modules/stun" :desc="t('stun.desc')" :icon="Radar">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('groupSort.search')" />
-      <el-button :icon="SlidersHorizontal" @click="openSettings">{{ t('stun.globalSettings') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('stun.addRule') }}</el-button>
+      <ListTools v-if="!isReadonly" :gl="gl" :placeholder="t('groupSort.search')" />
+      <el-button v-if="!isReadonly" :icon="SlidersHorizontal" @click="openSettings">{{ t('stun.globalSettings') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openEditor()">{{ t('stun.addRule') }}</el-button>
     </PageHeader>
 
     <ModuleBanner v-if="moduleOff" :title="t('stun.moduleOffTitle')" :loading="enabling" @enable="enableModule" />
@@ -59,12 +59,12 @@
             <SortMoves :gl="gl" :it="it" />
           </template>
           <template v-else #actions>
-            <el-button text size="small" :icon="RotateCw" :disabled="!r.enable || moduleOff" @click="restart(r)">{{ t('stun.reconnect') }}</el-button>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(r)">{{ t('common.edit') }}</el-button>
-            <el-button text size="small" :icon="CopyPlus" @click="openEditor(r, true)">{{ t('common.duplicate') }}</el-button>
-            <el-popconfirm :title="t('stun.confirmDelete')" @confirm="remove(r)">
+            <el-button v-if="!isReadonly" text size="small" :icon="RotateCw" :disabled="!r.enable || moduleOff" @click="restart(r)">{{ t('stun.reconnect') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(r)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(r, true)">{{ t('common.duplicate') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('stun.confirmDelete')" @confirm="remove(r)">
               <template #reference>
-                <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -202,7 +202,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -221,13 +221,14 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

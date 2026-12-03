@@ -1,9 +1,9 @@
 <template>
   <div>
     <PageHeader :title="t('notify.title')" doc="modules/notify" :desc="t('notify.desc')" :icon="Bell">
-      <el-button :icon="SlidersHorizontal" @click="openSettings">{{ t('notify.settings') }}</el-button>
-      <el-button :icon="Plus" @click="openRule()">{{ t('notify.addRule') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openChannel()">{{ t('notify.addChannel') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="SlidersHorizontal" @click="openSettings">{{ t('notify.settings') }}</el-button>
+      <el-button v-if="!isReadonly" :icon="Plus" @click="openRule()">{{ t('notify.addRule') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openChannel()">{{ t('notify.addChannel') }}</el-button>
     </PageHeader>
 
     <!-- 分区头吸顶范围限于本分区（issue #64） -->
@@ -11,7 +11,7 @@
       <div class="section-head g-sticky-bar">
         <h3 class="section">{{ t('notify.channels') }}</h3>
         <div class="section-tools">
-          <ListTools :gl="glChannels" size="small" />
+          <ListTools v-if="!isReadonly" :gl="glChannels" size="small" />
           <CompactToggle v-model="compactChannels" size="small" />
         </div>
       </div>
@@ -31,12 +31,12 @@
               <SortMoves :gl="glChannels" :it="it" />
             </template>
             <template v-else #actions>
-              <el-button text size="small" :icon="Send" :loading="testing[c.key ?? '']" @click="test(c)">{{ t('common.test') }}</el-button>
-              <el-button text size="small" :icon="Pencil" @click="openChannel(c)">{{ t('common.edit') }}</el-button>
-              <el-button text size="small" :icon="CopyPlus" @click="openChannel(c, true)">{{ t('common.duplicate') }}</el-button>
-              <el-popconfirm :title="t('notify.confirmDeleteChannel')" @confirm="removeChannel(c)">
+              <el-button v-if="!isReadonly" text size="small" :icon="Send" :loading="testing[c.key ?? '']" @click="test(c)">{{ t('common.test') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openChannel(c)">{{ t('common.edit') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openChannel(c, true)">{{ t('common.duplicate') }}</el-button>
+              <el-popconfirm v-if="!isReadonly" :title="t('notify.confirmDeleteChannel')" @confirm="removeChannel(c)">
                 <template #reference>
-                  <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                  <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                 </template>
               </el-popconfirm>
             </template>
@@ -49,7 +49,7 @@
       <div class="section-head g-sticky-bar">
         <h3 class="section">{{ t('notify.rules') }}</h3>
         <div class="section-tools">
-          <ListTools :gl="glRules" size="small" />
+          <ListTools v-if="!isReadonly" :gl="glRules" size="small" />
           <CompactToggle v-model="compactRules" size="small" />
         </div>
       </div>
@@ -72,11 +72,11 @@
               <SortMoves :gl="glRules" :it="it" />
             </template>
             <template v-else #actions>
-              <el-button text size="small" :icon="Pencil" @click="openRule(r)">{{ t('common.edit') }}</el-button>
-              <el-button text size="small" :icon="CopyPlus" @click="openRule(r, true)">{{ t('common.duplicate') }}</el-button>
-              <el-popconfirm :title="t('notify.confirmDeleteRule')" @confirm="removeRule(r)">
+              <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openRule(r)">{{ t('common.edit') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openRule(r, true)">{{ t('common.duplicate') }}</el-button>
+              <el-popconfirm v-if="!isReadonly" :title="t('notify.confirmDeleteRule')" @confirm="removeRule(r)">
                 <template #reference>
-                  <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
+                  <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                 </template>
               </el-popconfirm>
             </template>
@@ -91,7 +91,7 @@
       <template #title>
         <span>{{ t('notify.pendingCount', { n: pending.length }) }}</span>
         <span class="pending-channels">{{ pendingChannels }}</span>
-        <el-popconfirm :title="t('notify.clearPendingConfirm')" @confirm="clearPending">
+        <el-popconfirm v-if="!isReadonly" :title="t('notify.clearPendingConfirm')" @confirm="clearPending">
           <template #reference>
             <el-button link type="primary" size="small">{{ t('notify.clearPending') }}</el-button>
           </template>
@@ -223,7 +223,7 @@
       </el-form>
       <template #footer>
         <el-button @click="channelVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveChannel">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveChannel">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -249,7 +249,7 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="savingSettings" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="savingSettings" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -259,7 +259,7 @@
         <el-form-item v-if="!editingRule.key" :label="t('notify.template')">
           <div class="tpl-list">
             <el-tooltip v-for="tpl in ruleTemplates" :key="tpl.id" :content="tpl.desc" placement="top">
-              <el-button size="small" round @click="applyTemplate(tpl)">{{ tpl.name }}</el-button>
+              <el-button v-if="!isReadonly" size="small" round @click="applyTemplate(tpl)">{{ tpl.name }}</el-button>
             </el-tooltip>
           </div>
         </el-form-item>
@@ -291,13 +291,14 @@
       </el-form>
       <template #footer>
         <el-button @click="ruleVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveRule">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="saveRule">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
