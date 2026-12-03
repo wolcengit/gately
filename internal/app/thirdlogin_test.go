@@ -65,9 +65,21 @@ func TestAdminThirdLogin(t *testing.T) {
 	if code, body := doJSON(t, admin, "PUT", srv.URL+"/api/system/settings", s); code != 200 {
 		t.Fatalf("回写脱敏设置失败 %d %s", code, body)
 	}
-	// 查看 Client Secret 明文按登录方式标识返回原值
-	if code, body := doJSON(t, admin, "GET", srv.URL+"/api/system/settings/secrets", nil); code != 200 || strings.TrimSpace(string(body)) != `{"github":"sec"}` {
-		t.Fatalf("应返回 Client Secret 明文 %d %s", code, body)
+	// 查看 Client Secret 明文按登录方式标识返回原值；响应同时包含其他被脱敏的服务凭据
+	// （如 LDAP 服务账号密码），因此按字段断言而不是比对整个 JSON。
+	skCode, skBody := doJSON(t, admin, "GET", srv.URL+"/api/system/settings/secrets", nil)
+	if skCode != 200 {
+		t.Fatalf("应返回 Client Secret 明文 %d %s", skCode, skBody)
+	}
+	var secrets map[string]string
+	if err := json.Unmarshal(skBody, &secrets); err != nil {
+		t.Fatalf("明文接口应返回 JSON 对象 %d %s: %v", skCode, skBody, err)
+	}
+	if secrets["github"] != "sec" {
+		t.Fatalf("应返回 Client Secret 明文 %d %s", skCode, skBody)
+	}
+	if _, ok := secrets["ldapBindPassword"]; !ok {
+		t.Fatalf("明文接口应包含 LDAP 服务账号密码字段 %d %s", skCode, skBody)
 	}
 
 	newBrowser := func() *http.Client {
