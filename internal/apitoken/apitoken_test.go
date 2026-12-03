@@ -96,6 +96,15 @@ func TestRequiredAndMatch(t *testing.T) {
 		{"PUT", "/api/system/settings", Denied},
 		{"POST", "/api/webterminal/security/2fa/disable", Denied},
 		{"GET", "/index.html", Denied},
+		// 精确路径的读权限只对 GET/HEAD 成立：写方法必须落到通用判定，按模块要求 :write，
+		// 否则 DELETE /api/logs（清空日志）之类会被误判为 logs:read，只读账户即可绕过角色守卫
+		{"DELETE", "/api/logs", "logs:write"},
+		{"POST", "/api/logs/sources", "logs:write"},
+		{"PUT", "/api/status", "status:write"},
+		{"POST", "/api/session", "session:write"},
+		{"POST", "/api/geoip/lookup", "geoip:write"},
+		// Lucky 导入只有写方法，任何方法都按写权限处理
+		{"GET", "/api/import/lucky", "import:write"},
 	}
 	for _, c := range cases {
 		if got := Required(c.method, c.path); got != c.need {

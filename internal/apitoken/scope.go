@@ -113,15 +113,22 @@ func Required(method, path string) string {
 	if method == http.MethodGet || method == http.MethodHead {
 		level = LevelRead
 	}
-	switch path {
-	case "/api/session", "/api/openapi.json", "/api/geoip/lookup":
-		return Any
-	case "/api/status", "/api/system/info", "/api/system/update", "/api/system/update/state", "/api/system/public-ip", "/api/system/nettraffic":
-		return DomainStatus + ":" + LevelRead
-	case "/api/logs", "/api/logs/sources", "/api/logs/export":
-		return DomainLogs + ":" + LevelRead
-	case "/api/import/lucky":
+	// Lucky 配置导入只有写方法，任何方法都按写权限处理
+	if path == "/api/import/lucky" {
 		return DomainImport + ":" + LevelWrite
+	}
+	// 下列精确路径的读权限只对 GET/HEAD 成立。若写方法也走这些分支，DELETE /api/logs、
+	// POST /api/status 之类会被误判为读权限，只读账户即可绕过角色守卫（例如清空日志属于写操作）。
+	// 写方法落到下面的通用判定，按模块要求 :write。
+	if level == LevelRead {
+		switch path {
+		case "/api/session", "/api/openapi.json", "/api/geoip/lookup":
+			return Any
+		case "/api/status", "/api/system/info", "/api/system/update", "/api/system/update/state", "/api/system/public-ip", "/api/system/nettraffic":
+			return DomainStatus + ":" + LevelRead
+		case "/api/logs", "/api/logs/sources", "/api/logs/export":
+			return DomainLogs + ":" + LevelRead
+		}
 	}
 	rest := strings.TrimPrefix(path, "/api/")
 	mod, tail, _ := strings.Cut(rest, "/")
