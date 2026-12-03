@@ -105,3 +105,71 @@ test('管理员专属的按钮不对普通账户显示', () => {
   assert.match(overview, /v-if="sessionRole === 'admin'"[^>]*@click="selfCheck\?\.open\(\)"/)
   assert.match(quickSite, /v-if="sessionRole === 'admin'"[^>]*@click="probe"/)
 })
+
+// 普通账户可见的模块页面：页面自身发出写请求时必须接入 isReadonly；
+// 写操作全部在子组件里的纯壳页面（如 Docker、WebTopologyPage）由子组件接入。
+test('所有普通账户可见的模块页面都已接入只读控制', () => {
+  const pages = [
+    'DDNS', 'STUN', 'Frp', 'Cloudflared', 'Web', 'WebTopologyPage', 'WebVisitors', 'WebPanels',
+    'Tailscale', 'NetBird', 'EasyTier', 'WebDAV', 'FTP', 'SMB', 'FileServiceUsers', 'Logs',
+    'NetTools', 'SSL', 'WebUsers', 'PortForward', 'ProtoRoute', 'WAF', 'Guard', 'Knock', 'WOL',
+    'Terminal', 'Docker', 'Storage', 'FileBrowser', 'Cron', 'Notify', 'Perf',
+  ]
+  const missing = []
+  for (const name of pages) {
+    const src = readFileSync(new URL(`../src/views/${name}.vue`, import.meta.url), 'utf8')
+    if (/\bapi\.(post|put|del)\s*\(/.test(src) && !src.includes('isReadonly')) {
+      missing.push(name)
+    }
+  }
+  assert.deepEqual(missing, [], `以下页面自身有写调用但未接入只读控制: ${missing.join(', ')}`)
+})
+
+test('通用保存栏在只读账户下不显示保存与撤销入口', () => {
+  const src = readFileSync(new URL('../src/components/SaveBar.vue', import.meta.url), 'utf8')
+  assert.match(src, /import \{ isReadonly \} from '\.\.\/nav'/)
+  assert.match(src, /<div v-if="!isReadonly" class="sb-ops">/)
+})
+
+test('会话角色未就绪或异常时按只读处理，不显示可点却必然失败的写按钮', () => {
+  nav.sessionScopes.value = ['portforward:read']
+  nav.currentPath.value = '/portforward'
+  for (const role of ['', 'readonly', 'unknown']) {
+    nav.sessionRole.value = role
+    assert.equal(nav.isReadonly.value, true, `${role || '(空)'} 角色应保守按只读处理`)
+    assert.equal(nav.moduleReadonly('portforward'), true)
+  }
+  nav.sessionRole.value = 'admin'
+  assert.equal(nav.isReadonly.value, false)
+  assert.equal(nav.moduleReadonly('portforward'), false)
+})
+
+test('moduleReadonly 直接按模块授权判定，不依赖当前路由', () => {
+  nav.sessionRole.value = 'user'
+  nav.currentPath.value = '/overview'
+  nav.sessionScopes.value = ['portforward:read']
+  assert.equal(nav.moduleReadonly('portforward'), true)
+  assert.equal(nav.moduleReadonly('ddns'), true)
+  nav.sessionScopes.value = ['portforward:write']
+  assert.equal(nav.moduleReadonly('portforward'), false)
+  assert.equal(nav.moduleReadonly('ddns'), true)
+})
+
+test('端口转发只读账户不显示任何写操作入口', () => {
+  const src = readFileSync(new URL('../src/views/PortForward.vue', import.meta.url), 'utf8')
+  assert.match(src, /import \{ isReadonly, moduleReadonly \} from '\.\.\/nav'/)
+  assert.match(src, /const readonlyView = computed\(\(\) => isReadonly\.value \|\| moduleReadonly\('portforward'\)\)/)
+  assert.match(src, /const canWrite = computed\(\(\) => !readonlyView\.value\)/)
+  assert.match(src, /<ListTools v-if="canWrite"/)
+  assert.match(src, /<el-button v-if="canWrite" :icon="SlidersHorizontal" @click="openSettings"/)
+  assert.match(src, /<el-button v-if="canWrite" type="primary" :icon="Plus" @click="openEditor\(\)"/)
+  assert.match(src, /<el-switch v-else-if="canWrite"/)
+  assert.match(src, /<template v-else-if="canWrite" #actions>/)
+  assert.match(src, /<LogCard url="\/api\/portforward\/logs" :clearable="canWrite"/)
+  assert.match(src, /<el-alert v-if="!canWrite"[^>]*common\.readonlyDenied/)
+  assert.match(src, /async function save\(\) \{\s*if \(!canWrite\.value\) return/)
+  assert.match(src, /async function remove\(row: RuleView\) \{\s*if \(!canWrite\.value\) return/)
+  // 新增、编辑、复制、删除、启停与设置等写函数全部接入守卫，避免残留事件发出必然失败的请求
+  const guards = [...src.matchAll(/if \(!canWrite\.value\) return/g)]
+  assert.ok(guards.length >= 8, `写操作守卫数量不足: ${guards.length}`)
+})

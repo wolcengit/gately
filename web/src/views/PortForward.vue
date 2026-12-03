@@ -2,18 +2,21 @@
   <div>
     <PageHeader :title="t('portForward.title')" doc="modules/portforward" :desc="t('portForward.desc')" :icon="ArrowLeftRight">
       <CompactToggle v-model="compact" />
-      <ListTools :gl="gl" :placeholder="t('portForward.filterPlaceholder')" />
-      <el-button :icon="SlidersHorizontal" @click="openSettings">{{ t('portForward.globalSettings') }}</el-button>
-      <el-button type="primary" :icon="Plus" @click="openEditor()">{{ t('portForward.addRule') }}</el-button>
+      <ListTools v-if="canWrite" :gl="gl" :placeholder="t('portForward.filterPlaceholder')" />
+      <el-button v-if="canWrite" :icon="SlidersHorizontal" @click="openSettings">{{ t('portForward.globalSettings') }}</el-button>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openEditor()">{{ t('portForward.addRule') }}</el-button>
     </PageHeader>
 
-    <ModuleBanner v-if="settings && !settings.enable" :title="t('portForward.moduleOffTitle')" :loading="enabling" @enable="enableModule" />
+    <!-- 只读授权时明确说明原因：写按钮不显示、也不会出现「点了才提示无权限」 -->
+    <el-alert v-if="!canWrite" type="info" :title="t('common.readonlyDenied')" :closable="false" show-icon class="block-gap" />
+
+    <ModuleBanner v-if="canWrite && settings && !settings.enable" :title="t('portForward.moduleOffTitle')" :loading="enabling" @enable="enableModule" />
 
     <GroupedList :gl="gl" :error="loadError" @retry="load" :loading="loading" :compact="compact" :empty-text="t('portForward.empty')" :count-text="(n: number) => t('portForward.groupCount', { count: n })">
       <template #empty>
         <div class="tpl-empty">
           <div class="tpl-empty-title">{{ t('portForward.templates.title') }}</div>
-          <div class="tpl-empty-list">
+          <div v-if="canWrite" class="tpl-empty-list">
             <el-button v-for="tp in PORTFORWARD_TEMPLATES" :key="tp.id" :data-tpl="tp.id" @click="openTemplate(tp)">{{ t(`portForward.templates.${tp.id}`) }}</el-button>
           </div>
         </div>
@@ -26,7 +29,7 @@
       >
         <template #lead>
           <SortCheck v-if="sorting" :gl="gl" :id="it.id" />
-          <el-switch v-else :model-value="it.item.enable" :aria-label="t('common.toggleItem', { name: it.item.name || '-' })" @change="(v: string | number | boolean) => toggle(it.item, Boolean(v))" />
+          <el-switch v-else-if="canWrite" :model-value="it.item.enable" :aria-label="t('common.toggleItem', { name: it.item.name || '-' })" @change="(v: string | number | boolean) => toggle(it.item, Boolean(v))" />
         </template>
         <template #title>
           <span>{{ it.item.name || t('portForward.unnamed') }}</span>
@@ -62,7 +65,7 @@
         <template v-if="sorting" #actions>
           <SortMoves :gl="gl" :it="it" />
         </template>
-        <template v-else #actions>
+        <template v-else-if="canWrite" #actions>
           <el-button text size="small" :icon="Pencil" @click="openEditor(it.item)">{{ t('common.edit') }}</el-button>
           <el-button text size="small" :icon="CopyPlus" @click="openEditor(it.item, true)">{{ t('common.duplicate') }}</el-button>
           <el-popconfirm :title="t('portForward.deleteConfirm')" @confirm="remove(it.item)">
@@ -75,7 +78,7 @@
       </template>
     </GroupedList>
 
-    <LogCard url="/api/portforward/logs" clearable />
+    <LogCard url="/api/portforward/logs" :clearable="canWrite" />
 
     <el-dialog v-model="editorVisible" :title="editing.key ? t('portForward.editRule') : t('portForward.addRule')" width="600px" :fullscreen="isMobile">
       <CopyHint :from="copyFrom" />
@@ -141,7 +144,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="canWrite" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
@@ -167,13 +170,14 @@
       </el-form>
       <template #footer>
         <el-button @click="settingsVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
+        <el-button v-if="canWrite" type="primary" @click="saveSettings">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly, moduleReadonly } from '../nav'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
@@ -276,6 +280,10 @@ const protocols = [
 ]
 
 const { t } = useI18n()
+// 只读判定：全局 isReadonly 覆盖多模块共用页面，moduleReadonly 再按本模块授权直判一次，
+// 即使会话/路由状态尚未就绪也不会把写按钮显示出来，却只能得到后端「无权限」的提示。
+const readonlyView = computed(() => isReadonly.value || moduleReadonly('portforward'))
+const canWrite = computed(() => !readonlyView.value)
 // 列表最近一次加载失败的原因，空为成功；接口出错时列表显示错误而不是空状态
 const loadError = ref('')
 // 读取端口敲门规则目录，卡片上显示“需要敲门”的规则名称
@@ -402,6 +410,7 @@ const advCount = computed(() => {
 // openEditor 打开编辑框：copy 为 true 时以 row 为模板新建副本
 // openTemplate 按场景模板打开新建表单：预填名称、协议与端口，目标地址由用户填写
 function openTemplate(tp: PortForwardTemplate) {
+  if (!canWrite.value) return
   openEditor()
   editing.value.name = t(`portForward.templates.${tp.id}`)
   editing.value.protocols = [...tp.protocols]
@@ -410,6 +419,7 @@ function openTemplate(tp: PortForwardTemplate) {
 }
 
 function openEditor(row?: RuleView, copy = false) {
+  if (!canWrite.value) return
   copyFrom.value = null
   if (row) {
     const { running: _r, error: _e, details: _d, stats: _s, firewall: _f, firewallFailed: _ff, ...rule } = row
@@ -450,6 +460,7 @@ function splitTargets(v: { hosts: string[]; port: number }) {
 }
 
 async function save() {
+  if (!canWrite.value) return
   editing.value.targetAddresses = targetLines.value
   // 必填项先在前端检查，未填时标红并聚焦
   if (!(await validateForm(formRef.value))) {
@@ -474,6 +485,7 @@ async function save() {
 }
 
 async function toggle(row: RuleView, enable: boolean) {
+  if (!canWrite.value) return
   try {
     await api.put(`/api/portforward/rules/${row.key}/enable`, { enable })
     await load()
@@ -483,6 +495,7 @@ async function toggle(row: RuleView, enable: boolean) {
 }
 
 async function remove(row: RuleView) {
+  if (!canWrite.value) return
   try {
     await api.del(`/api/portforward/rules/${row.key}`)
     await load()
@@ -492,6 +505,7 @@ async function remove(row: RuleView) {
 }
 
 async function openSettings() {
+  if (!canWrite.value) return
   await loadSettings()
   settingsForm.value = JSON.parse(JSON.stringify(settings.value))
   // 后端未设置时为 null，多选框需要数组
@@ -502,6 +516,7 @@ async function openSettings() {
 }
 
 async function saveSettings() {
+  if (!canWrite.value) return
   try {
     await api.put('/api/portforward/settings', settingsForm.value)
     settingsVisible.value = false
@@ -514,6 +529,7 @@ async function saveSettings() {
 
 // enableModule 在横幅中一键启用模块
 async function enableModule() {
+  if (!canWrite.value) return
   if (!settings.value) {
     return
   }

@@ -250,9 +250,14 @@ function scopeIdsOf(i: NavItem): string[] {
 // isReadonly 表示当前页面的写操作是否可用。管理员始终可写；普通账户只有当前页面
 // 涉及的全部权限域都具备写权限时才能管理（多模块共用页面与后端的多权限要求一致），
 // 只有一个模块或只有读权限时隐藏写按钮。各页面沿用这个判断，无需逐个改。
+// 会话角色尚未读取或不是已知的管理员/普通账户时一律按只读处理：此时前端无法确认身份，
+// 若放行写按钮，用户点击后只会收到后端按 Cookie 真实身份返回的「无权限」，按钮可点却必然失败。
 export const isReadonly = computed(() => {
-  if (sessionRole.value !== 'user') {
+  if (sessionRole.value === 'admin') {
     return false
+  }
+  if (sessionRole.value !== 'user') {
+    return true
   }
   const item = navByPath(currentPath.value)
   const ids = item ? scopeIdsOf(item) : []
@@ -261,6 +266,19 @@ export const isReadonly = computed(() => {
   }
   return ids.some((id) => scopeLevel(id) !== 'write')
 })
+
+// moduleReadonly 直接按权限域判定写操作是否可用，不依赖当前路由路径：
+// 供明确归属某个模块的页面使用，避免会话或路由状态尚未就绪时误判为可写。
+// 读 `sessionRole` / `sessionScopes` 的响应式值由调用方的渲染或计算属性追踪。
+export function moduleReadonly(...ids: string[]): boolean {
+  if (sessionRole.value === 'admin') {
+    return false
+  }
+  if (sessionRole.value !== 'user') {
+    return true
+  }
+  return !ids.length || ids.some((id) => scopeLevel(id) !== 'write')
+}
 
 // moduleBuilt 判断模块是否编译进来（不论是否开启）。
 export function moduleBuilt(id: string): boolean {
