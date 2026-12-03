@@ -1,6 +1,7 @@
 // 管理 API 封装：会话通过 HttpOnly Cookie 维持，401 时跳转登录页。
 import router from './router'
 import { i18n, t } from './i18n'
+import { readonlyBlocked } from './readonlyGuard'
 import { afterConfirmWrite, beginHold, confirmHeaderFor, confirmState, isProtectedWrite } from './configConfirm'
 import { askRisk, checkAccess } from './accessPath'
 
@@ -15,6 +16,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  // 只读账户的模块写请求在发出前拦截：与后端 roleGuard 使用同一套会话授权判定
+  if (readonlyBlocked(method, url)) {
+    throw new ApiError(t('common.readonlyDenied'), 403)
+  }
   // 带上界面语言，后端据此翻译错误说明与状态文案
   const init: RequestInit = { method, credentials: 'same-origin', headers: { 'Accept-Language': i18n.global.locale.value } }
   if (body instanceof FormData) {
