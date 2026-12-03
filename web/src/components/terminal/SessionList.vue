@@ -48,15 +48,16 @@
       </div>
       <div class="ops">
         <el-button size="small" type="primary" plain :icon="Link2" @click="$emit('attach', s)">{{ openIds.includes(s.id) ? t('termConn.sessions.switch') : t('termConn.sessions.attach') }}</el-button>
-        <el-button size="small" :icon="StickyNote" @click="editRemark(s)">{{ t('termConn.sessions.remarkBtn') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="StickyNote" @click="editRemark(s)">{{ t('termConn.sessions.remarkBtn') }}</el-button>
         <el-button size="small" :icon="BarChart3" @click="showStats(s)">{{ t('termConn.sessions.statsBtn') }}</el-button>
-        <el-button size="small" type="danger" plain :icon="Power" @click="kill(s)">{{ t('termConn.sessions.kill') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" type="danger" plain :icon="Power" @click="kill(s)">{{ t('termConn.sessions.kill') }}</el-button>
       </div>
     </div>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

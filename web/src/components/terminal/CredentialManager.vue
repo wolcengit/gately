@@ -24,16 +24,16 @@
           </div>
         </div>
         <div class="ops">
-          <el-button text :icon="ChevronUp" :disabled="i === 0" :aria-label="t('termConn.list.moveUp')" @click="move(i, -1)" />
-          <el-button text :icon="ChevronDown" :disabled="i === list.length - 1" :aria-label="t('termConn.list.moveDown')" @click="move(i, 1)" />
-          <el-button text :icon="Pencil" :aria-label="t('termConn.list.edit')" @click="edit(c)" />
-          <el-button text :icon="CopyPlus" :aria-label="t('common.duplicate')" :title="t('common.duplicate')" @click="edit(c, true)" />
-          <el-button text type="danger" :icon="Trash2" :aria-label="t('common.delete')" @click="remove(c)" />
+          <el-button v-if="!isReadonly" text :icon="ChevronUp" :disabled="i === 0" :aria-label="t('termConn.list.moveUp')" @click="move(i, -1)" />
+          <el-button v-if="!isReadonly" text :icon="ChevronDown" :disabled="i === list.length - 1" :aria-label="t('termConn.list.moveDown')" @click="move(i, 1)" />
+          <el-button v-if="!isReadonly" text :icon="Pencil" :aria-label="t('termConn.list.edit')" @click="edit(c)" />
+          <el-button v-if="!isReadonly" text :icon="CopyPlus" :aria-label="t('common.duplicate')" :title="t('common.duplicate')" @click="edit(c, true)" />
+          <el-button v-if="!isReadonly" text type="danger" :icon="Trash2" :aria-label="t('common.delete')" @click="remove(c)" />
         </div>
       </div>
       <el-empty v-if="!loading && !list.length" :description="t('termConn.credential.empty')" :image-size="60" />
     </div>
-    <el-button :icon="Plus" @click="edit(null)">{{ t('termConn.credential.add') }}</el-button>
+    <el-button v-if="!isReadonly" :icon="Plus" @click="edit(null)">{{ t('termConn.credential.add') }}</el-button>
     <template #footer>
       <el-button @click="$emit('update:modelValue', false)">{{ t('common.close') }}</el-button>
     </template>
@@ -82,13 +82,14 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

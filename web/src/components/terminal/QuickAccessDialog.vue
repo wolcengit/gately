@@ -12,12 +12,13 @@
     <div class="form-help">{{ t('terminal.quick.help') }}</div>
     <template #footer>
       <el-button @click="$emit('update:modelValue', false)">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'

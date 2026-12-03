@@ -4,7 +4,7 @@
       <div class="g-card-title"><Cable :size="16" />{{ t('termConn.list.title') }} <span class="meta">{{ t('termConn.list.count', { count: conns.length }) }}</span></div>
       <div class="head-ops">
         <CompactToggle v-model="compact" size="small" />
-        <ListTools :gl="gl" size="small" />
+        <ListTools v-if="!isReadonly" :gl="gl" size="small" />
       </div>
     </div>
     <GroupedList :gl="gl" flush :compact="compact" :empty-text="t('termConn.list.empty')" :empty-image-size="60" class="list">
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {

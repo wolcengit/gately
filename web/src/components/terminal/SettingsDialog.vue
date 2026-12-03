@@ -48,7 +48,7 @@
     <el-skeleton v-else :rows="5" animated />
     <template #footer>
       <el-button @click="$emit('update:modelValue', false)">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="saving" :disabled="!form" @click="save">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :loading="saving" :disabled="!form" @click="save">{{ t('common.save') }}</el-button>
     </template>
     <SecurityDialog v-model="securityVisible" />
     <CredentialManager v-model="credVisible" />
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'

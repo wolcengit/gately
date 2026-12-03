@@ -32,12 +32,13 @@
     />
     <template #footer>
       <el-button @click="close">{{ t('common.close') }}</el-button>
-      <el-button type="primary" :icon="Save" :loading="saving" :disabled="!!error || loading || !dirty" @click="save">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Save" :loading="saving" :disabled="!!error || loading || !dirty" @click="save">{{ t('common.save') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

@@ -126,7 +126,7 @@
         <el-button v-if="form.type !== 'local'" :loading="testing" :icon="Plug" @click="test">{{ t('termConn.editor.testConnection') }}</el-button>
         <span class="grow" />
         <el-button @click="$emit('update:modelValue', false)">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </div>
     </template>
     <CredentialManager v-model="credVisible" @changed="(l: Credential[]) => (credentials = l)" />
@@ -134,6 +134,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

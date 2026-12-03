@@ -37,14 +37,14 @@
             <div class="step">{{ t('terminal.security.step2') }}</div>
             <div class="code-row">
               <el-input v-model="code" maxlength="6" inputmode="numeric" :placeholder="t('terminal.security.codePlaceholder')" @keyup.enter="enable" />
-              <el-button type="primary" :loading="busy" :disabled="code.length < 6" @click="enable">{{ t('terminal.security.confirmEnable') }}</el-button>
+              <el-button v-if="!isReadonly" type="primary" :loading="busy" :disabled="code.length < 6" @click="enable">{{ t('terminal.security.confirmEnable') }}</el-button>
               <el-button @click="cancelSetup">{{ t('common.cancel') }}</el-button>
             </div>
           </div>
         </template>
         <div v-else class="code-row">
           <el-input v-model="code" maxlength="6" inputmode="numeric" :placeholder="t('terminal.security.codeToDisable')" @keyup.enter="disable" />
-          <el-button type="danger" plain :loading="busy" :disabled="code.length < 6" @click="disable">{{ t('terminal.security.disableTwofa') }}</el-button>
+          <el-button v-if="!isReadonly" type="danger" plain :loading="busy" :disabled="code.length < 6" @click="disable">{{ t('terminal.security.disableTwofa') }}</el-button>
         </div>
       </div>
     </template>
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import QRCode from 'qrcode'

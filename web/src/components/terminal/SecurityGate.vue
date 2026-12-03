@@ -14,7 +14,7 @@
     <el-checkbox v-model="agreed" class="agree-check">{{ t('terminal.security.agreeCheck') }}</el-checkbox>
     <template #footer>
       <el-button @click="settleAgreement(false)">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :disabled="!agreed" :loading="busy" @click="accept">{{ t('terminal.security.agreeContinue') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :disabled="!agreed" :loading="busy" @click="accept">{{ t('terminal.security.agreeContinue') }}</el-button>
     </template>
   </el-dialog>
 
@@ -43,12 +43,13 @@
     <div v-if="err" class="err">{{ err }}</div>
     <template #footer>
       <el-button @click="settleTwoFA(false)">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="busy" :disabled="code.length < 6" @click="verify">{{ t('terminal.security.verify') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :loading="busy" :disabled="code.length < 6" @click="verify">{{ t('terminal.security.verify') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../api'
