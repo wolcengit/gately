@@ -82,5 +82,6 @@
   "pageRange": "{from}–{to} sur {total}",
   "leaveTitle": "Modifications non enregistrées",
   "leaveConfirm": "Cette page contient des modifications non enregistrées qui seront perdues si vous la quittez.",
-  "leaveDiscard": "Abandonner et quitter"
+  "leaveDiscard": "Abandonner et quitter",
+  "readonlyDenied": "Ce compte dispose uniquement d'un accès en lecture et ne peut pas effectuer cette action"
 }
