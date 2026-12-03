@@ -52,10 +52,10 @@
           <el-date-picker v-model="l.expiresAt" type="datetime" :placeholder="t('siteAccess.noExpiry')" value-format="YYYY-MM-DDTHH:mm:ssZ" class="w-date" />
           <el-input-number v-model="l.maxUses" :min="0" controls-position="right" class="w-uses" />
           <el-input v-model="l.pathPrefix" :placeholder="t('siteAccess.pathLimitPlaceholder')" class="mono w-path" />
-          <el-button text :icon="Copy" :disabled="!l.token" :title="l.token ? t('siteAccess.copyLink') : t('siteAccess.copyAfterSave')" @click="copyLink(l)" />
+          <el-button v-if="!isReadonly" text :icon="Copy" :disabled="!l.token" :title="l.token ? t('siteAccess.copyLink') : t('siteAccess.copyAfterSave')" @click="copyLink(l)" />
           <el-button text type="danger" :icon="Trash2" @click="site.shareLinks.splice(i, 1)" />
         </div>
-        <el-button text :icon="Plus" @click="addLink">{{ t('siteAccess.addShareLink') }}</el-button>
+        <el-button v-if="!isReadonly" text :icon="Plus" @click="addLink">{{ t('siteAccess.addShareLink') }}</el-button>
         <div class="form-help">{{ t('siteAccess.shareHelp') }}</div>
       </div>
     </el-form-item>
@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Copy, Plus, Trash2 } from 'lucide-vue-next'

@@ -46,7 +46,7 @@
                 <template #suffix><StorageMountPicker @pick="(m) => pickMount(mt, m)" /></template>
               </el-input></div>
             <div class="u-cell u-ro"><label class="u-label">{{ t('fileUsers.readOnly') }}</label><el-switch v-model="mt.readOnly" /></div>
-            <div class="u-cell u-del"><el-button text type="danger" :icon="Trash2" :aria-label="t('fileUsers.deleteDirectory')" @click="removeMount(u, j)" /></div>
+            <div class="u-cell u-del"><el-button v-if="!isReadonly" text type="danger" :icon="Trash2" :aria-label="t('fileUsers.deleteDirectory')" @click="removeMount(u, j)" /></div>
           </div>
           <el-button link type="primary" size="small" :icon="FolderPlus" @click="u.mounts.push({ name: '', path: '', readOnly: false })">{{ t('fileUsers.addDirectory') }}</el-button>
         </div>
@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FolderPlus, Trash2, UserPlus, Users } from 'lucide-vue-next'

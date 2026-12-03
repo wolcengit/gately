@@ -19,7 +19,7 @@
           <IpGeo :ip="b.key" />
           <el-tag size="small" :type="b.manual ? 'info' : 'warning'">{{ b.reason }}</el-tag>
           <span class="meta">{{ b.permanent ? t('accessSettings.permanent') : t('accessSettings.until', { time: new Date(b.until).toLocaleString() }) }}</span>
-          <el-button text size="small" @click="unban(b.key)">{{ t('accessSettings.unban') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" @click="unban(b.key)">{{ t('accessSettings.unban') }}</el-button>
         </div>
         <ListPager :pager="banPager" :anchor="banRows" compact class="pager" />
         <div class="row">
@@ -28,7 +28,7 @@
           <el-input-number v-model="newHours" :min="1" :max="720" :disabled="newPermanent" />
           <span class="meta">{{ t('accessSettings.hours') }}</span>
           <el-checkbox v-model="newPermanent">{{ t('accessSettings.permanent') }}</el-checkbox>
-          <el-button size="small" :disabled="!newIp" @click="addBan">{{ t('accessSettings.ban') }}</el-button>
+          <el-button v-if="!isReadonly" size="small" :disabled="!newIp" @click="addBan">{{ t('accessSettings.ban') }}</el-button>
         </div>
       </div>
     </el-form-item>
@@ -38,12 +38,12 @@
       <div class="rows">
         <div v-if="geo.loaded">
           {{ t('accessSettings.geoLoaded', { type: geo.type, buildTime: geo.buildTime ? new Date(geo.buildTime).toLocaleDateString() : '-', size: (geo.size / 1024 / 1024).toFixed(1) }) }}
-          <el-button text size="small" type="danger" @click="removeGeo">{{ t('accessSettings.remove') }}</el-button>
+          <el-button v-if="!isReadonly" text size="small" type="danger" @click="removeGeo">{{ t('accessSettings.remove') }}</el-button>
         </div>
         <div v-else class="meta">{{ t('accessSettings.geoNotImported') }}</div>
         <div v-if="geo.loaded && !geo.city" class="meta">{{ t('accessSettings.geoCountryOnly') }}</div>
         <div class="row">
-          <el-upload :show-file-list="false" :http-request="upload" accept=".mmdb,.gz,.tgz">
+          <el-upload v-if="!isReadonly" :show-file-list="false" :http-request="upload" accept=".mmdb,.gz,.tgz">
             <el-button size="small" :icon="Upload" :loading="busy">{{ t('accessSettings.uploadMmdb') }}</el-button>
           </el-upload>
         </div>
@@ -68,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

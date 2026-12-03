@@ -1,9 +1,10 @@
 <template>
   <!-- 恢复模块默认配置（frp、cloudflared、Tailscale、File Browser 共用），安装的程序保留 -->
-  <el-button type="danger" plain :icon="RotateCcw" :loading="busy" @click="reset">{{ t('components.resetConfig.button') }}</el-button>
+  <el-button v-if="!isReadonly" type="danger" plain :icon="RotateCcw" :loading="busy" @click="reset">{{ t('components.resetConfig.button') }}</el-button>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

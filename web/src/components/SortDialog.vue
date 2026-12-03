@@ -4,7 +4,7 @@
     <GroupedList :gl="gl" :empty-text="t('groupSort.noMatched')" class="sort-dialog-list">
       <template #item="{ it, item, bind }">
         <div v-bind="bind" class="sd-row" :class="{ 'is-off': item.off }">
-          <SortCheck :gl="gl" :id="it.id" />
+          <SortCheck v-if="!isReadonly" :gl="gl" :id="it.id" />
           <div class="sd-main">
             <div class="sd-label" :class="{ mono: mono }">{{ item.label }}</div>
             <div v-if="item.sub" class="sd-sub">{{ item.sub }}</div>
@@ -15,12 +15,13 @@
     </GroupedList>
     <template #footer>
       <el-button @click="visible = false">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="saving" :disabled="!changed" @click="submit">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :loading="saving" :disabled="!changed" @click="submit">{{ t('common.save') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

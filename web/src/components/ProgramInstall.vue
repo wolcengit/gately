@@ -8,11 +8,11 @@
         <el-tag v-if="info.latest?.hasUpdate" size="small" type="success" effect="light">{{ t('components.programInstall.newVersion', { version: info.latest.version }) }}</el-tag>
       </div>
       <div class="head-actions">
-        <el-button size="small" type="primary" :icon="Download" :loading="running" :disabled="!!info.unsupported" @click="install()">
+        <el-button v-if="!isReadonly" size="small" type="primary" :icon="Download" :loading="running" :disabled="!!info.unsupported" @click="install()">
           {{ info.installed.present ? t('components.programInstall.update') : t('components.programInstall.install') }}
         </el-button>
         <el-button size="small" :icon="RefreshCw" :loading="checking" :disabled="running || !!info.unsupported" @click="checkLatest">{{ t('components.programInstall.checkUpdate') }}</el-button>
-        <el-button size="small" :icon="Tag" :disabled="running || !!info.unsupported" @click="installVersion">{{ t('components.programInstall.installVersion') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Tag" :disabled="running || !!info.unsupported" @click="installVersion">{{ t('components.programInstall.installVersion') }}</el-button>
         <el-button size="small" type="danger" plain :icon="PackageX" :disabled="running || (!info.installed.present && !info.backups.length)" @click="uninstall">
           {{ t('components.programInstall.uninstall') }}
         </el-button>
@@ -59,12 +59,12 @@
               </el-table-column>
               <el-table-column :label="t('common.actions')" width="170" align="right">
                 <template #default="{ row }">
-                  <el-popconfirm :title="t('components.programInstall.confirmRollback', { version: row.version || t('components.programInstall.unknownVersion') })" width="280" @confirm="rollback(row)">
+                  <el-popconfirm v-if="!isReadonly" :title="t('components.programInstall.confirmRollback', { version: row.version || t('components.programInstall.unknownVersion') })" width="280" @confirm="rollback(row)">
                     <template #reference>
                       <el-button text size="small" type="primary" :icon="Undo2" :disabled="running">{{ t('components.programInstall.rollback') }}</el-button>
                     </template>
                   </el-popconfirm>
-                  <el-popconfirm :title="t('components.programInstall.confirmDelete')" width="220" @confirm="removeBackup(row)">
+                  <el-popconfirm v-if="!isReadonly" :title="t('components.programInstall.confirmDelete')" width="220" @confirm="removeBackup(row)">
                     <template #reference>
                       <el-button text size="small" type="danger" :icon="Trash2" :aria-label="t('common.delete')" />
                     </template>
@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

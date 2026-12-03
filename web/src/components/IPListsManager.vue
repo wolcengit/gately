@@ -7,14 +7,14 @@
         <el-empty v-if="!lists.length" :image-size="36" :description="t('ipLists.empty')" />
         <div v-for="l in lists" :key="l.key" class="item" :class="{ off: !l.enable }">
           <div class="item-head">
-            <el-switch :model-value="l.enable" :aria-label="t('common.toggleItem', { name: l.name || '-' })" size="small" @change="(v: string | number | boolean) => toggle(l, Boolean(v))" />
+            <el-switch v-if="!isReadonly" :model-value="l.enable" :aria-label="t('common.toggleItem', { name: l.name || '-' })" size="small" @change="(v: string | number | boolean) => toggle(l, Boolean(v))" />
             <span class="name">{{ l.name }}</span>
             <el-tag size="small" :type="statusOf(l).type">{{ statusOf(l).text }}</el-tag>
             <span class="actions">
               <el-button text size="small" :icon="RotateCw" :loading="refreshing === l.key" :disabled="!l.enable" @click="refresh(l)">{{ t('ipLists.refresh') }}</el-button>
-              <el-button text size="small" :icon="Pencil" @click="openEditor(l)">{{ t('common.edit') }}</el-button>
-              <el-button text size="small" :icon="CopyPlus" @click="openEditor(l, true)">{{ t('common.duplicate') }}</el-button>
-              <el-popconfirm :title="t('ipLists.deleteConfirm')" width="240" @confirm="remove(l)">
+              <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(l)">{{ t('common.edit') }}</el-button>
+              <el-button v-if="!isReadonly" text size="small" :icon="CopyPlus" @click="openEditor(l, true)">{{ t('common.duplicate') }}</el-button>
+              <el-popconfirm v-if="!isReadonly" :title="t('ipLists.deleteConfirm')" width="240" @confirm="remove(l)">
                 <template #reference>
                   <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
                 </template>
@@ -29,7 +29,7 @@
           <div v-if="l.lastError" class="err">{{ l.lastError }}</div>
         </div>
         <div>
-          <el-button size="small" :icon="Plus" @click="openEditor()">{{ t('ipLists.add') }}</el-button>
+          <el-button v-if="!isReadonly" size="small" :icon="Plus" @click="openEditor()">{{ t('ipLists.add') }}</el-button>
         </div>
       </div>
     </el-form-item>
@@ -55,13 +55,14 @@
       </el-form>
       <template #footer>
         <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

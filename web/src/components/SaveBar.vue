@@ -5,7 +5,7 @@
       <template v-if="dirty"><CircleDot :size="14" />{{ t('components.saveBar.dirty') }}</template>
       <template v-else><CircleCheck :size="14" />{{ t('components.saveBar.saved') }}</template>
     </div>
-    <div class="sb-ops">
+    <div v-if="!isReadonly" class="sb-ops">
       <el-button :disabled="!dirty" @click="$emit('reset')">{{ t('components.saveBar.undo') }}</el-button>
       <el-button type="primary" :icon="Save" :disabled="!dirty" :loading="saving" @click="$emit('save')">{{ t('components.saveBar.save') }}</el-button>
     </div>
@@ -14,6 +14,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { isReadonly } from '../nav'
 import { CircleCheck, CircleDot, Save } from 'lucide-vue-next'
 
 const { t } = useI18n()

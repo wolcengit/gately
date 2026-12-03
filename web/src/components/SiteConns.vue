@@ -40,12 +40,12 @@
           </el-table-column>
           <el-table-column :label="t('common.actions')" width="140" fixed="right">
             <template #default="{ row }">
-              <el-popconfirm :title="t('siteConns.closeConfirm')" width="260" @confirm="closeConn(row, 0)">
+              <el-popconfirm v-if="!isReadonly" :title="t('siteConns.closeConfirm')" width="260" @confirm="closeConn(row, 0)">
                 <template #reference>
                   <el-button text size="small" type="danger" :icon="Unplug">{{ t('siteConns.close') }}</el-button>
                 </template>
               </el-popconfirm>
-              <el-button text size="small" type="danger" :icon="ShieldBan" :aria-label="t('siteConns.ban')" :title="t('siteConns.ban')" @click="openBan(row)" />
+              <el-button v-if="!isReadonly" text size="small" type="danger" :icon="ShieldBan" :aria-label="t('siteConns.ban')" :title="t('siteConns.ban')" @click="openBan(row)" />
             </template>
           </el-table-column>
         </el-table>
@@ -108,13 +108,14 @@
       </div>
       <template #footer>
         <el-button @click="banVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="danger" :loading="banning" @click="confirmBan">{{ t('siteConns.banConfirm') }}</el-button>
+        <el-button v-if="!isReadonly" type="danger" :loading="banning" @click="confirmBan">{{ t('siteConns.banConfirm') }}</el-button>
       </template>
     </el-dialog>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

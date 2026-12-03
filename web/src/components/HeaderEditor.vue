@@ -50,7 +50,7 @@
       <el-button v-if="direction === 'response'" size="small" :icon="ShieldCheck" @click="addSecurity">
         {{ t('headerEditor.addSecurity') }}
       </el-button>
-      <el-button size="small" text type="primary" @click="toggleMode">
+      <el-button v-if="!isReadonly" size="small" text type="primary" @click="toggleMode">
         {{ textMode ? t('headerEditor.rowMode') : t('headerEditor.textMode') }}
       </el-button>
     </div>
@@ -59,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

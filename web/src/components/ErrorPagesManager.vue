@@ -10,8 +10,8 @@
           <el-tag v-if="p.error" size="small" type="danger">{{ t('errorPages.unavailable') }}</el-tag>
           <span class="actions">
             <el-button text size="small" :icon="Eye" @click="previewPage(p)">{{ t('errorPages.preview') }}</el-button>
-            <el-button text size="small" :icon="Pencil" @click="openEditor(p)">{{ t('common.edit') }}</el-button>
-            <el-popconfirm :title="t('errorPages.deleteConfirm')" width="240" @confirm="remove(p)">
+            <el-button v-if="!isReadonly" text size="small" :icon="Pencil" @click="openEditor(p)">{{ t('common.edit') }}</el-button>
+            <el-popconfirm v-if="!isReadonly" :title="t('errorPages.deleteConfirm')" width="240" @confirm="remove(p)">
               <template #reference>
                 <el-button text size="small" type="danger" :icon="Trash2" :disabled="!!p.usedBy?.length">{{ t('common.delete') }}</el-button>
               </template>
@@ -27,7 +27,7 @@
         <div v-if="p.error" class="err">{{ p.error }}</div>
       </div>
       <div>
-        <el-button size="small" :icon="Plus" :disabled="pages.length >= maxPages" @click="openEditor()">{{ t('errorPages.add') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Plus" :disabled="pages.length >= maxPages" @click="openEditor()">{{ t('errorPages.add') }}</el-button>
       </div>
     </div>
     <template #footer>
@@ -103,7 +103,7 @@
     </el-form>
     <template #footer>
       <el-button @click="editorVisible = false">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="saving" :disabled="checking || !!checkError || !canCheck" data-test="ep-save" @click="save">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :loading="saving" :disabled="checking || !!checkError || !canCheck" data-test="ep-save" @click="save">{{ t('common.save') }}</el-button>
     </template>
   </el-dialog>
 
@@ -112,6 +112,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

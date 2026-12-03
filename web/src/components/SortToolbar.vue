@@ -17,7 +17,7 @@
           :placeholder="t('groupSort.targetPlaceholder')"
           @keyup.enter="apply"
         />
-        <el-button size="small" type="primary" :icon="FolderInput" :disabled="!selectedCount || busy" @click="apply">
+        <el-button v-if="!isReadonly" size="small" type="primary" :icon="FolderInput" :disabled="!selectedCount || busy" @click="apply">
           {{ target.trim() ? t('groupSort.moveToGroup') : t('groupSort.removeFromGroup') }}
         </el-button>
       </div>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FolderInput, Power, PowerOff, Trash2 } from 'lucide-vue-next'

@@ -75,7 +75,7 @@
         </el-dropdown>
         <el-button v-if="clearable" size="small" text :icon="Trash2" @click="clear">{{ t('common.clear') }}</el-button>
         <!-- 全屏查看：日志区占满整个窗口，Esc 或再次点击退出 -->
-        <el-button
+        <el-button v-if="!isReadonly"
           size="small"
           text
           class="full-btn"
@@ -176,6 +176,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, useZIndex } from 'element-plus'

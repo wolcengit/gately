@@ -153,7 +153,7 @@
         <el-button v-else type="primary" :loading="saving" data-testid="qs-submit" @click="submit">{{ t('quickSite.publish') }}</el-button>
       </template>
       <template v-else>
-        <el-button @click="restart">{{ t('quickSite.another') }}</el-button>
+        <el-button v-if="!isReadonly" @click="restart">{{ t('quickSite.another') }}</el-button>
         <el-button type="primary" @click="visible = false">{{ t('common.close') }}</el-button>
       </template>
     </template>
@@ -161,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

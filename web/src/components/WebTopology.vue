@@ -28,7 +28,7 @@
           <span class="filter-state">
             {{ ipInfo ? t('webTopology.filtering', { ip: showIP(ipFilter) }) : t('webTopology.ipInactive', { ip: showIP(ipFilter) }) }}
           </span>
-          <el-button size="small" :icon="X" @click="clearIp">{{ t('webTopology.clearFilter') }}</el-button>
+          <el-button v-if="!isReadonly" size="small" :icon="X" @click="clearIp">{{ t('webTopology.clearFilter') }}</el-button>
         </template>
       </div>
       <div class="bar-right">
@@ -44,14 +44,14 @@
         </div>
         <!-- 回放：切换到录制的历史快照，用时间轴回看过去某一时刻的拓扑 -->
         <el-tooltip :content="replayOn ? t('webTopology.replayOff') : t('webTopology.replayHelp')" placement="bottom" :disabled="noHover">
-          <el-button class="replay-btn" :type="replayOn ? 'primary' : 'default'" :aria-pressed="replayOn" @click="toggleReplay">
+          <el-button v-if="!isReadonly" class="replay-btn" :type="replayOn ? 'primary' : 'default'" :aria-pressed="replayOn" @click="toggleReplay">
             <History :size="14" class="btn-ic" />{{ t('webTopology.replay') }}
           </el-button>
         </el-tooltip>
         <!-- 聚焦活动：一键只看最近 60 秒有请求或有进行中请求的站点与后端，忽略折叠与收起，计数为当前活动中的站点数 -->
         <!-- 触屏轻点会触发悬停提示且不会自动关闭，挡住相邻按钮，触屏上不显示 -->
         <el-tooltip :content="activeOnly ? t('webTopology.activeOnlyOff') : t('webTopology.activeOnlyHelp')" placement="bottom" :disabled="noHover">
-          <el-button class="active-btn" :class="{ on: activeOnly }" :type="activeOnly ? 'primary' : 'default'" :aria-pressed="activeOnly" @click="toggleActiveOnly">
+          <el-button v-if="!isReadonly" class="active-btn" :class="{ on: activeOnly }" :type="activeOnly ? 'primary' : 'default'" :aria-pressed="activeOnly" @click="toggleActiveOnly">
             <Activity :size="14" class="btn-ic" />{{ t('webTopology.activeOnly') }}<span class="active-count" :class="{ zero: !activeCount }">{{ activeCount > 999 ? '999+' : activeCount }}</span>
           </el-button>
         </el-tooltip>
@@ -457,6 +457,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

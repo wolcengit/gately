@@ -74,12 +74,13 @@
 
     <template #footer>
       <el-button @click="visible = false">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="busy" :disabled="!canSubmit" @click="submit">{{ t('webBatch.apply', { count: refs.length }) }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :loading="busy" :disabled="!canSubmit" @click="submit">{{ t('webBatch.apply', { count: refs.length }) }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

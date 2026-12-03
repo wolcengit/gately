@@ -62,7 +62,7 @@
 
     <template #footer>
       <el-button @click="visible = false">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :disabled="!canSubmit" data-test="ddns-batch-submit" @click="submit">
+      <el-button v-if="!isReadonly" type="primary" :disabled="!canSubmit" data-test="ddns-batch-submit" @click="submit">
         {{ t('ddns.batchSubmit', { count: result.records.length }) }}
       </el-button>
     </template>
@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { parseBatch } from '../ddnsBatch'

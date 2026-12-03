@@ -33,13 +33,13 @@
             </div>
           </div>
           <div class="ing-actions">
-            <el-button text size="small" :icon="ArrowUp" :disabled="i === 0" :title="t('cloudflared.ingress.moveUp')" @click="move(i, -1)" />
-            <el-button text size="small" :icon="ArrowDown" :disabled="i === rules.length - 1" :title="t('cloudflared.ingress.moveDown')" @click="move(i, 1)" />
+            <el-button v-if="!isReadonly" text size="small" :icon="ArrowUp" :disabled="i === 0" :title="t('cloudflared.ingress.moveUp')" @click="move(i, -1)" />
+            <el-button v-if="!isReadonly" text size="small" :icon="ArrowDown" :disabled="i === rules.length - 1" :title="t('cloudflared.ingress.moveDown')" @click="move(i, 1)" />
             <el-button text size="small" type="danger" :icon="Trash2" :title="t('common.delete')" @click="rules.splice(i, 1)" />
           </div>
         </div>
         <el-empty v-if="!rules.length" :description="t('cloudflared.ingress.empty')" :image-size="60" />
-        <el-button size="small" :icon="Plus" class="ing-gap" @click="add">{{ t('cloudflared.ingress.add') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Plus" class="ing-gap" @click="add">{{ t('cloudflared.ingress.add') }}</el-button>
 
         <el-form :label-position="labelPosition" label-width="120px" class="ing-form">
           <el-form-item :label="t('cloudflared.ingress.catchAll')">
@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../nav'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
