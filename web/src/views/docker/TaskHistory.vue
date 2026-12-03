@@ -4,7 +4,7 @@
       <div class="g-card-title"><ListChecks :size="16" />{{ t('docker.taskHistory.title') }}</div>
       <div class="ops">
         <el-button size="small" :icon="RefreshCw" :loading="loading" @click="load">{{ t('common.refresh') }}</el-button>
-        <el-button size="small" :icon="Trash2" @click="clear">{{ t('docker.taskHistory.clearFinished') }}</el-button>
+        <el-button v-if="!isReadonly" size="small" :icon="Trash2" @click="clear">{{ t('docker.taskHistory.clearFinished') }}</el-button>
       </div>
     </div>
     <div class="g-card-body">
@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

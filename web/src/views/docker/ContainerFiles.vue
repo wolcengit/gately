@@ -11,7 +11,7 @@
       <div class="ops">
         <el-button :icon="ArrowUp" :disabled="path === '/'" @click="go(parent)">{{ t('docker.container.files.up') }}</el-button>
         <el-button :icon="RefreshCw" :loading="loading" @click="load">{{ t('common.refresh') }}</el-button>
-        <el-button :icon="FolderPlus" @click="mkdir">{{ t('docker.container.files.newFolder') }}</el-button>
+        <el-button v-if="!isReadonly" :icon="FolderPlus" @click="mkdir">{{ t('docker.container.files.newFolder') }}</el-button>
         <el-button type="primary" :icon="Upload" :loading="uploading" @click="picker?.click()">{{ t('common.upload') }}</el-button>
         <input ref="picker" type="file" multiple class="hidden" @change="onPick" />
       </div>
@@ -28,8 +28,8 @@
         <div class="acts" @click.stop>
           <template v-if="!isMobile">
             <el-button text :icon="Download" :aria-label="t('common.download')" @click="downloadFile(f)" />
-            <el-button text :icon="Pencil" :aria-label="t('docker.container.files.rename')" @click="rename(f)" />
-            <el-button text type="danger" :icon="Trash2" :aria-label="t('common.delete')" @click="remove(f)" />
+            <el-button v-if="!isReadonly" text :icon="Pencil" :aria-label="t('docker.container.files.rename')" @click="rename(f)" />
+            <el-button v-if="!isReadonly" text type="danger" :icon="Trash2" :aria-label="t('common.delete')" @click="remove(f)" />
           </template>
           <el-dropdown v-else trigger="click" @command="(c: string) => onCmd(c, f)">
             <el-button text :icon="Ellipsis" class="touch" :aria-label="t('common.more')" />
@@ -52,13 +52,14 @@
       <el-input v-model="content" type="textarea" :rows="isMobile ? 18 : 24" class="editor mono" spellcheck="false" :readonly="truncated" />
       <template #footer>
         <el-button @click="editVisible = false">{{ t('common.close') }}</el-button>
-        <el-button type="primary" :icon="Save" :disabled="truncated" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :icon="Save" :disabled="truncated" :loading="saving" @click="save">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

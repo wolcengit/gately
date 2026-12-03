@@ -18,12 +18,13 @@
     <div v-if="volumes.length >= LIMIT" class="muted note">{{ t('docker.system.volDialog.truncated', { count: LIMIT }) }}</div>
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">{{ t('common.close') }}</el-button>
-      <el-button type="danger" :icon="Trash2" :disabled="!selected.length" :loading="busy" @click="remove">{{ t('docker.system.volDialog.delete', { count: selected.length }) }}</el-button>
+      <el-button v-if="!isReadonly" type="danger" :icon="Trash2" :disabled="!selected.length" :loading="busy" @click="remove">{{ t('docker.system.volDialog.delete', { count: selected.length }) }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, h, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

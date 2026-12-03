@@ -86,7 +86,7 @@
             </div>
             <div v-if="pasteVisible" class="paste">
               <el-input v-model="pasteText" type="textarea" :rows="5" :placeholder="t('docker.container.form.pastePlaceholder')" class="mono" />
-              <el-button type="primary" class="gap-t" @click="applyPaste">{{ t('common.import') }}</el-button>
+              <el-button v-if="!isReadonly" type="primary" class="gap-t" @click="applyPaste">{{ t('common.import') }}</el-button>
             </div>
           </el-collapse-item>
 
@@ -155,13 +155,14 @@
     <template #footer>
       <div class="foot">
         <el-button @click="emit('update:modelValue', false)">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="submit">{{ editId ? t('docker.container.form.saveAndRebuild') : t('docker.container.form.create') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="saving" @click="submit">{{ editId ? t('docker.container.form.saveAndRebuild') : t('docker.container.form.create') }}</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

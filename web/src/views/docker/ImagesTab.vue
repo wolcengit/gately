@@ -37,15 +37,15 @@
           <div v-for="tg in img.tags" :key="tg">{{ tg }}</div>
         </Field>
         <template #actions>
-          <el-button text :icon="Info" class="btn" @click="showDetail(img)">{{ t('common.details') }}</el-button>
-          <el-button text :icon="Tag" class="btn" @click="openTag(img)">{{ t('docker.image.list.tags') }}</el-button>
+          <el-button v-if="!isReadonly" text :icon="Info" class="btn" @click="showDetail(img)">{{ t('common.details') }}</el-button>
+          <el-button v-if="!isReadonly" text :icon="Tag" class="btn" @click="openTag(img)">{{ t('docker.image.list.tags') }}</el-button>
           <el-dropdown trigger="click" @command="(c: string) => onCommand(img, c)">
-            <el-button text :icon="Ellipsis" class="btn">{{ t('common.more') }}</el-button>
+            <el-button v-if="!isReadonly" text :icon="Ellipsis" class="btn">{{ t('common.more') }}</el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="push" :icon="CloudUpload" :disabled="!img.tags?.length">{{ t('docker.image.list.push') }}</el-dropdown-item>
-                <el-dropdown-item command="export" :icon="Download">{{ t('docker.image.list.exportTar') }}</el-dropdown-item>
-                <el-dropdown-item command="delete" :icon="Trash2" divided>{{ t('common.delete') }}</el-dropdown-item>
+                <el-dropdown-item v-if="!isReadonly" command="push" :icon="CloudUpload" :disabled="!img.tags?.length">{{ t('docker.image.list.push') }}</el-dropdown-item>
+                <el-dropdown-item v-if="!isReadonly" command="export" :icon="Download">{{ t('docker.image.list.exportTar') }}</el-dropdown-item>
+                <el-dropdown-item v-if="!isReadonly" command="delete" :icon="Trash2" divided>{{ t('common.delete') }}</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -64,7 +64,7 @@
       </el-form>
       <template #footer>
         <el-button @click="tagVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="doTag">{{ t('common.confirm') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" @click="doTag">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
 
@@ -91,13 +91,14 @@
       <el-checkbox v-model="delForce">{{ t('docker.image.list.deleteForce') }}</el-checkbox>
       <template #footer>
         <el-button @click="delVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="danger" :loading="delBusy" @click="doDelete">{{ t('common.delete') }}</el-button>
+        <el-button v-if="!isReadonly" type="danger" :loading="delBusy" @click="doDelete">{{ t('common.delete') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

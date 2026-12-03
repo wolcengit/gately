@@ -4,8 +4,8 @@
       <el-input v-model="keyword" :placeholder="t('docker.volume.search')" clearable :prefix-icon="Search" class="t-search" />
       <CompactToggle v-model="compact" />
       <div class="t-ops">
-        <el-button type="primary" :icon="Plus" @click="openCreate">{{ t('docker.volume.create') }}</el-button>
-        <el-button :icon="PackageOpen" @click="openImport()">{{ t('common.import') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openCreate">{{ t('docker.volume.create') }}</el-button>
+        <el-button v-if="!isReadonly" :icon="PackageOpen" @click="openImport()">{{ t('common.import') }}</el-button>
         <el-button :icon="Eraser" @click="prune">{{ t('docker.volume.pruneUnused') }}</el-button>
         <el-button :icon="RefreshCw" :loading="loading" @click="load">{{ t('common.refresh') }}</el-button>
       </div>
@@ -32,8 +32,8 @@
         </Field>
         <template #actions>
           <el-button text :icon="Download" class="btn" @click="download(`/api/docker/volumes/${encodeURIComponent(v.name)}/export`)">{{ t('docker.volume.export') }}</el-button>
-          <el-button text :icon="Upload" class="btn" @click="openImport(v.name)">{{ t('common.import') }}</el-button>
-          <el-button text type="danger" :icon="Trash2" class="btn" @click="openDelete(v)">{{ t('common.delete') }}</el-button>
+          <el-button v-if="!isReadonly" text :icon="Upload" class="btn" @click="openImport(v.name)">{{ t('common.import') }}</el-button>
+          <el-button v-if="!isReadonly" text type="danger" :icon="Trash2" class="btn" @click="openDelete(v)">{{ t('common.delete') }}</el-button>
         </template>
       </EntityCard>
     </div>
@@ -45,7 +45,7 @@
       </el-form>
       <template #footer>
         <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="busy" @click="create">{{ t('docker.volume.createBtn') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="busy" @click="create">{{ t('docker.volume.createBtn') }}</el-button>
       </template>
     </el-dialog>
 
@@ -77,13 +77,14 @@
       <el-checkbox v-model="delForce">{{ t('docker.volume.forceDelete') }}</el-checkbox>
       <template #footer>
         <el-button @click="delVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="danger" :loading="busy" @click="doDelete">{{ t('common.delete') }}</el-button>
+        <el-button v-if="!isReadonly" type="danger" :loading="busy" @click="doDelete">{{ t('common.delete') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

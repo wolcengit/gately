@@ -31,8 +31,8 @@
       <div class="foot">
         <el-button @click="emit('update:modelValue', false)">{{ t('common.cancel') }}</el-button>
         <template v-if="project">
-          <el-button :icon="Save" :loading="saving" :disabled="!writable" @click="save(false)">{{ t('common.save') }}</el-button>
-          <el-button type="primary" :icon="Rocket" :loading="saving" :disabled="!writable" @click="save(true)">{{ t('docker.compose.editor.saveAndApply') }}</el-button>
+          <el-button v-if="!isReadonly" :icon="Save" :loading="saving" :disabled="!writable" @click="save(false)">{{ t('common.save') }}</el-button>
+          <el-button v-if="!isReadonly" type="primary" :icon="Rocket" :loading="saving" :disabled="!writable" @click="save(true)">{{ t('docker.compose.editor.saveAndApply') }}</el-button>
         </template>
         <el-button v-else type="primary" :icon="Rocket" :loading="saving" @click="create">{{ t('docker.compose.editor.createAndStart') }}</el-button>
       </div>
@@ -41,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

@@ -4,7 +4,7 @@
       <el-input v-model="keyword" :placeholder="t('docker.network.search')" clearable :prefix-icon="Search" class="t-search" />
       <CompactToggle v-model="compact" />
       <div class="t-ops">
-        <el-button type="primary" :icon="Plus" @click="openCreate">{{ t('docker.network.create') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openCreate">{{ t('docker.network.create') }}</el-button>
         <el-button :icon="Eraser" @click="prune">{{ t('docker.network.pruneUnused') }}</el-button>
         <el-button :icon="RefreshCw" :loading="loading" @click="load">{{ t('common.refresh') }}</el-button>
       </div>
@@ -31,13 +31,13 @@
           <div v-for="c in n.containers ?? []" :key="c.id" class="conn">
             <span class="c-name">{{ c.name }}</span>
             <span class="mono muted">{{ c.ip }}</span>
-            <el-button text size="small" type="danger" :icon="Unplug" class="c-btn" :aria-label="t('docker.network.disconnect')" @click="disconnect(n, c)">{{ t('docker.network.disconnect') }}</el-button>
+            <el-button v-if="!isReadonly" text size="small" type="danger" :icon="Unplug" class="c-btn" :aria-label="t('docker.network.disconnect')" @click="disconnect(n, c)">{{ t('docker.network.disconnect') }}</el-button>
           </div>
           <span v-if="!(n.containers ?? []).length" class="muted">{{ t('common.none') }}</span>
         </Field>
         <template #actions>
-          <el-button text :icon="Plug" class="btn" @click="openConnect(n)">{{ t('docker.network.connectContainer') }}</el-button>
-          <el-button text type="danger" :icon="Trash2" class="btn" :disabled="n.builtin" :title="n.builtin ? t('docker.network.builtinNoDelete') : ''" @click="remove(n)">{{ t('common.delete') }}</el-button>
+          <el-button v-if="!isReadonly" text :icon="Plug" class="btn" @click="openConnect(n)">{{ t('docker.network.connectContainer') }}</el-button>
+          <el-button v-if="!isReadonly" text type="danger" :icon="Trash2" class="btn" :disabled="n.builtin" :title="n.builtin ? t('docker.network.builtinNoDelete') : ''" @click="remove(n)">{{ t('common.delete') }}</el-button>
         </template>
       </EntityCard>
     </div>
@@ -65,7 +65,7 @@
       </el-form>
       <template #footer>
         <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="busy" @click="create">{{ t('docker.network.createBtn') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="busy" @click="create">{{ t('docker.network.createBtn') }}</el-button>
       </template>
     </el-dialog>
 
@@ -83,13 +83,14 @@
       </el-form>
       <template #footer>
         <el-button @click="connVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="busy" @click="connect">{{ t('docker.network.connect') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="busy" @click="connect">{{ t('docker.network.connect') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

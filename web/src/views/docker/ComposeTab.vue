@@ -4,7 +4,7 @@
       <el-input v-model="keyword" :placeholder="t('docker.compose.tab.search')" clearable :prefix-icon="Search" class="t-search" />
       <CompactToggle v-model="compact" />
       <div class="t-ops">
-        <el-button type="primary" :icon="Plus" @click="newProject">{{ t('docker.compose.tab.newProject') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="newProject">{{ t('docker.compose.tab.newProject') }}</el-button>
         <el-button :icon="RefreshCw" :loading="loading" @click="load">{{ t('common.refresh') }}</el-button>
       </div>
     </div>
@@ -39,15 +39,15 @@
         <template #actions>
           <el-button v-if="p.status !== 'running'" text type="primary" :icon="Play" class="btn" :loading="busy[p.name]" @click="simple(p, 'start')">{{ t('common.start') }}</el-button>
           <el-button v-if="p.status !== 'stopped'" text type="danger" :icon="Square" class="btn" :loading="busy[p.name]" :disabled="p.self" :title="p.self ? t('docker.compose.tab.selfHint') : ''" @click="stop(p)">{{ t('common.stop') }}</el-button>
-          <el-button text :icon="RotateCw" class="btn" :loading="busy[p.name]" @click="simple(p, 'restart')">{{ t('common.restart') }}</el-button>
-          <el-button text :icon="ScrollText" class="btn" @click="showLogs(p)">{{ t('docker.compose.tab.logs') }}</el-button>
+          <el-button v-if="!isReadonly" text :icon="RotateCw" class="btn" :loading="busy[p.name]" @click="simple(p, 'restart')">{{ t('common.restart') }}</el-button>
+          <el-button v-if="!isReadonly" text :icon="ScrollText" class="btn" @click="showLogs(p)">{{ t('docker.compose.tab.logs') }}</el-button>
           <el-dropdown trigger="click" @command="(c: string) => onCommand(p, c)">
-            <el-button text :icon="Ellipsis" class="btn">{{ t('common.more') }}</el-button>
+            <el-button v-if="!isReadonly" text :icon="Ellipsis" class="btn">{{ t('common.more') }}</el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="up" :icon="Rocket" :disabled="p.self" :title="p.self ? t('docker.compose.tab.selfUpHint') : ''">{{ t('docker.compose.tab.up') }}</el-dropdown-item>
-                <el-dropdown-item command="pull" :icon="CloudDownload">{{ t('docker.compose.tab.pull') }}</el-dropdown-item>
-                <el-dropdown-item command="edit" :icon="FilePen">{{ t('docker.compose.tab.editFile') }}</el-dropdown-item>
+                <el-dropdown-item v-if="!isReadonly" command="up" :icon="Rocket" :disabled="p.self" :title="p.self ? t('docker.compose.tab.selfUpHint') : ''">{{ t('docker.compose.tab.up') }}</el-dropdown-item>
+                <el-dropdown-item v-if="!isReadonly" command="pull" :icon="CloudDownload">{{ t('docker.compose.tab.pull') }}</el-dropdown-item>
+                <el-dropdown-item v-if="!isReadonly" command="edit" :icon="FilePen">{{ t('docker.compose.tab.editFile') }}</el-dropdown-item>
                 <el-dropdown-item v-if="!p.self" command="down" :icon="ArrowDownToLine" divided>{{ t('docker.compose.tab.down') }}</el-dropdown-item>
                 <el-dropdown-item v-if="p.managed && !p.self" command="delete" :icon="Trash2">{{ t('docker.compose.tab.deleteProject') }}</el-dropdown-item>
               </el-dropdown-menu>
@@ -73,13 +73,14 @@
       <el-checkbox v-model="downVolumes">{{ t('docker.compose.tab.downVolumes') }}</el-checkbox>
       <template #footer>
         <el-button @click="downVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="danger" :loading="downBusy" @click="doDown">down</el-button>
+        <el-button v-if="!isReadonly" type="danger" :loading="downBusy" @click="doDown">down</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

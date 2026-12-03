@@ -12,7 +12,7 @@
       <el-checkbox v-model="grouped">{{ t('docker.container.list.groupByProject') }}</el-checkbox>
       <CompactToggle v-model="compact" />
       <div class="t-ops">
-        <el-button type="primary" :icon="Plus" @click="openForm()">{{ t('docker.container.list.newContainer') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :icon="Plus" @click="openForm()">{{ t('docker.container.list.newContainer') }}</el-button>
         <el-button :icon="SearchCheck" :loading="checkingAll" :disabled="flowBusy" @click="checkAll">{{ t('docker.container.list.checkAll') }}</el-button>
         <el-button :icon="ArrowUpCircle" :disabled="!selected.length || flowBusy" @click="upgradeSelected">{{ selected.length ? t('docker.container.list.upgradeSelectedCount', { count: selected.length }) : t('docker.container.list.upgradeSelected') }}</el-button>
         <el-button :icon="RefreshCw" :loading="loading" @click="load">{{ t('common.refresh') }}</el-button>
@@ -61,7 +61,7 @@
       <el-checkbox v-model="delVolumes">{{ t('docker.container.list.deleteVolumes') }}</el-checkbox>
       <template #footer>
         <el-button @click="delVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="danger" :loading="delBusy" @click="doDelete">{{ t('common.delete') }}</el-button>
+        <el-button v-if="!isReadonly" type="danger" :loading="delBusy" @click="doDelete">{{ t('common.delete') }}</el-button>
       </template>
     </el-dialog>
 
@@ -74,7 +74,7 @@
       </el-form>
       <template #footer>
         <el-button @click="commitVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="commitBusy" @click="doCommit">{{ t('docker.container.list.commit') }}</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="commitBusy" @click="doCommit">{{ t('docker.container.list.commit') }}</el-button>
       </template>
     </el-dialog>
     <RestartOverlay ref="overlay" />
@@ -82,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'

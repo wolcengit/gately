@@ -2,7 +2,7 @@
   <div class="g-card">
     <div class="g-card-head">
       <div class="g-card-title"><SlidersHorizontal :size="16" />{{ t('docker.settings.title') }}</div>
-      <el-button type="primary" :icon="Save" :loading="saving" :disabled="!loaded" @click="save">{{ t('common.save') }}</el-button>
+      <el-button v-if="!isReadonly" type="primary" :icon="Save" :loading="saving" :disabled="!loaded" @click="save">{{ t('common.save') }}</el-button>
     </div>
     <div v-loading="loading" class="g-card-body">
       <el-form v-if="loaded" :label-position="labelPosition" label-width="110px" @submit.prevent>
@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'

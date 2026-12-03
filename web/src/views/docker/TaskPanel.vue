@@ -18,7 +18,7 @@
             </template>
           </el-popconfirm>
         </template>
-        <el-button text size="small" class="task-btn" @click="toggle(task.id)">{{ open[task.id] ? t('docker.taskPanel.collapse') : t('common.details') }}</el-button>
+        <el-button v-if="!isReadonly" text size="small" class="task-btn" @click="toggle(task.id)">{{ open[task.id] ? t('docker.taskPanel.collapse') : t('common.details') }}</el-button>
         <el-button v-if="task.status !== 'running'" text size="small" :icon="X" class="task-btn" :aria-label="t('common.close')" @click="task.dismissed = true" />
       </div>
       <div v-if="task.status === 'error' && task.error" class="task-err">{{ task.error }}</div>
@@ -29,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Ban, CircleCheck, CircleX, Loader, Square, X } from 'lucide-vue-next'

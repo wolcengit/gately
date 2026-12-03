@@ -45,19 +45,19 @@
       <el-button v-if="c.state === 'running'" text :icon="RotateCw" class="btn" @click="emit('command', c, 'restart')">{{ t('common.restart') }}</el-button>
       <el-button text :icon="PanelRight" class="btn" @click="emit('command', c, 'detail')">{{ t('common.details') }}</el-button>
       <el-dropdown trigger="click" @command="(cmd: string) => emit('command', c, cmd)">
-        <el-button text :icon="Ellipsis" class="btn">{{ t('common.more') }}</el-button>
+        <el-button v-if="!isReadonly" text :icon="Ellipsis" class="btn">{{ t('common.more') }}</el-button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item command="logs" :icon="ScrollText">{{ t('docker.container.card.logs') }}</el-dropdown-item>
+            <el-dropdown-item v-if="!isReadonly" command="logs" :icon="ScrollText">{{ t('docker.container.card.logs') }}</el-dropdown-item>
             <el-dropdown-item v-if="c.state === 'running'" command="term" :icon="SquareTerminal">{{ t('docker.container.card.terminal') }}</el-dropdown-item>
-            <el-dropdown-item command="files" :icon="FolderOpen">{{ t('docker.container.card.files') }}</el-dropdown-item>
+            <el-dropdown-item v-if="!isReadonly" command="files" :icon="FolderOpen">{{ t('docker.container.card.files') }}</el-dropdown-item>
             <el-dropdown-item v-if="c.state === 'running' && !c.self" command="pause" :icon="Pause" divided>{{ t('docker.container.card.pause') }}</el-dropdown-item>
             <el-dropdown-item v-if="c.state === 'paused'" command="unpause" :icon="Play" divided>{{ t('docker.container.card.unpause') }}</el-dropdown-item>
             <el-dropdown-item v-if="(c.state === 'running' || c.state === 'paused') && !c.self" command="kill" :icon="Zap">{{ t('docker.container.card.kill') }}</el-dropdown-item>
-            <el-dropdown-item command="edit" :icon="Pencil" divided :disabled="c.self" :title="c.self ? t('docker.container.card.selfRebuildHint') : ''">{{ t('common.edit') }}</el-dropdown-item>
-            <el-dropdown-item command="rename" :icon="TextCursorInput">{{ t('docker.container.card.rename') }}</el-dropdown-item>
-            <el-dropdown-item command="commit" :icon="GitCommitHorizontal">{{ t('docker.container.card.commit') }}</el-dropdown-item>
-            <el-dropdown-item command="check" :icon="SearchCheck" divided>{{ t('docker.container.card.checkUpdate') }}</el-dropdown-item>
+            <el-dropdown-item v-if="!isReadonly" command="edit" :icon="Pencil" divided :disabled="c.self" :title="c.self ? t('docker.container.card.selfRebuildHint') : ''">{{ t('common.edit') }}</el-dropdown-item>
+            <el-dropdown-item v-if="!isReadonly" command="rename" :icon="TextCursorInput">{{ t('docker.container.card.rename') }}</el-dropdown-item>
+            <el-dropdown-item v-if="!isReadonly" command="commit" :icon="GitCommitHorizontal">{{ t('docker.container.card.commit') }}</el-dropdown-item>
+            <el-dropdown-item v-if="!isReadonly" command="check" :icon="SearchCheck" divided>{{ t('docker.container.card.checkUpdate') }}</el-dropdown-item>
             <!-- 升级、编辑都会先停止旧容器，自身所在的容器只能在宿主机上更新 -->
             <el-dropdown-item v-if="c.update?.hasUpdate" command="upgrade" :icon="ArrowUpCircle">{{ t('docker.container.card.upgrade') }}</el-dropdown-item>
             <el-dropdown-item v-if="!c.self" command="delete" :icon="Trash2" divided>{{ t('common.delete') }}</el-dropdown-item>
@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { isReadonly } from '../../nav'
 import { useI18n } from 'vue-i18n'
 import { ArrowUpCircle, Ellipsis, FolderOpen, GitCommitHorizontal, PanelRight, Pause, Pencil, Play, RotateCw, ScrollText, SearchCheck, Square, SquareTerminal, TextCursorInput, Trash2, Zap } from 'lucide-vue-next'
 import EntityCard from '../../components/EntityCard.vue'
