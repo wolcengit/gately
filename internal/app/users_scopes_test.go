@@ -76,8 +76,16 @@ func TestUserAccountScopes(t *testing.T) {
 	// 未授权模块不可读；授权模块只有读权限时不能写
 	for _, c := range []struct{ method, path string }{
 		{"GET", "/api/ddns/tasks"},
+		// 端口转发只读授权必须覆盖全部写入口，包括单条、批量与全局设置
 		{"POST", "/api/portforward/rules"},
+		{"PUT", "/api/portforward/rules/rule-a"},
+		{"DELETE", "/api/portforward/rules/rule-a"},
+		{"PUT", "/api/portforward/rules/rule-a/enable"},
 		{"PUT", "/api/portforward/rules-enable"},
+		{"POST", "/api/portforward/rules-delete"},
+		{"PUT", "/api/portforward/rules-order"},
+		{"PUT", "/api/portforward/rules-group"},
+		{"PUT", "/api/portforward/settings"},
 	} {
 		if code, body := doJSON(t, user, c.method, srv.URL+c.path, nil); code != 403 {
 			t.Errorf("未授权操作 %s %s 应返回 403，实际 %d %s", c.method, c.path, code, body)
@@ -197,5 +205,89 @@ func TestUserAccountCannotEscalate(t *testing.T) {
 		if code, body := doJSON(t, user, c.method, srv.URL+c.path, nil); code != 403 {
 			t.Errorf("账户不得提权访问 %s %s，实际 %d %s", c.method, c.path, code, body)
 		}
+	}
+}
+
+// 只读账户（*:read）对所有模块的写接口都必须被拒绝：既覆盖管理界面里真实的写入口，
+// 也遍历当前构建中的全部权限域，防止后续新增模块或前端漏隐藏写按钮时出现越权。
+// roleGuard 挂在 /api/ 全局中间件链上，路径是否存在不影响判定。
+func TestReadonlyAccountRejectsAllModuleWrites(t *testing.T) {
+	_, srv, admin := loginApp(t)
+	if code, body := doJSON(t, admin, "POST", srv.URL+"/api/account/users", map[string]any{
+		"username": "viewer", "password": "tide-Lamp-47-oak", "scopes": []string{"*:read"},
+	}); code != 200 {
+		t.Fatalf("创建只读账户失败 %d %s", code, body)
+	}
+	jar, _ := cookiejar.New(nil)
+	user := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if code, body := doJSON(t, user, "POST", srv.URL+"/api/login", map[string]string{"username": "viewer", "password": "tide-Lamp-47-oak"}); code != 200 {
+		t.Fatalf("只读账户登录失败 %d %s", code, body)
+	}
+
+	// 管理界面里新增、修改、删除、启停、排序、设置等按钮实际调用的写接口（按模块逐个覆盖）
+	writes := []struct{ method, path string }{
+		{"POST", "/api/portforward/rules"}, {"PUT", "/api/portforward/settings"},
+		{"POST", "/api/protoroute/rules"}, {"PUT", "/api/protoroute/settings"},
+		{"POST", "/api/ddns/tasks"}, {"PUT", "/api/ddns/settings"},
+		{"POST", "/api/guard/bans"}, {"PUT", "/api/guard/settings"},
+		{"POST", "/api/knock/grants"}, {"PUT", "/api/knock/settings"},
+		{"PUT", "/api/waf/settings"},
+		{"POST", "/api/webservice/listeners"}, {"PUT", "/api/webservice/bans"}, {"PUT", "/api/webservice/users"},
+		{"POST", "/api/ssl/certs"}, {"PUT", "/api/ssl/settings"},
+		{"POST", "/api/tailscale/instances"}, {"PUT", "/api/tailscale/settings"},
+		{"POST", "/api/netbird/instances"}, {"PUT", "/api/netbird/settings"},
+		{"POST", "/api/easytier/instances"}, {"PUT", "/api/easytier/settings"},
+		{"POST", "/api/frp/clients"}, {"PUT", "/api/frp/settings"},
+		{"POST", "/api/cloudflared/tunnels"}, {"PUT", "/api/cloudflared/settings"},
+		{"PUT", "/api/stun/settings"},
+		{"PUT", "/api/webdav/shared-users"}, {"PUT", "/api/ftp/shared-users"}, {"PUT", "/api/smb/shared-users"},
+		{"PUT", "/api/fileusers"},
+		{"PUT", "/api/storage/settings"}, {"PUT", "/api/filebrowser/settings"},
+		{"POST", "/api/docker/containers"}, {"PUT", "/api/docker/settings"},
+		{"POST", "/api/webterminal/connections"}, {"POST", "/api/wol/devices"},
+		{"POST", "/api/cron/tasks"}, {"PUT", "/api/notify/settings"},
+		{"PUT", "/api/perf/settings"}, {"POST", "/api/nettools/probe"},
+		{"DELETE", "/api/logs"},
+	}
+	for _, c := range writes {
+		if code, body := doJSON(t, user, c.method, srv.URL+c.path, nil); code != 403 {
+			t.Errorf("只读账户不得写 %s %s，实际 %d %s", c.method, c.path, code, body)
+		}
+	}
+
+	// 遍历全部可授权权限域：任何模块的写请求都必须在 roleGuard 被拒绝，含定制构建与后续新增模块
+	code, body := doJSON(t, admin, "GET", srv.URL+"/api/account/scopes", nil)
+	if code != 200 {
+		t.Fatalf("读取权限域失败 %d %s", code, body)
+	}
+	var domains []struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(body, &domains); err != nil {
+		t.Fatal(err)
+	}
+	if len(domains) == 0 {
+		t.Fatalf("权限域列表不应为空: %s", body)
+	}
+	// 测试构建只编译了部分模块，但功能模块与内置域都应出现在列表里
+	seen := map[string]bool{}
+	for _, d := range domains {
+		seen[d.ID] = true
+	}
+	if !seen["portforward"] || !seen["logs"] {
+		t.Fatalf("权限域应包含功能模块与内置域: %s", body)
+	}
+	for _, d := range domains {
+		for _, method := range []string{"POST", "PUT", "DELETE"} {
+			p := "/api/" + d.ID + "/__readonly_write_probe__"
+			if code, body := doJSON(t, user, method, srv.URL+p, nil); code != 403 {
+				t.Errorf("只读账户对权限域 %s 的 %s 写请求应返回 403，实际 %d %s", d.ID, method, code, body)
+			}
+		}
+	}
+
+	// 只读不等于不可用：被授权的模块仍可正常查看
+	if code, body := doJSON(t, user, "GET", srv.URL+"/api/portforward/rules", nil); code != 200 {
+		t.Errorf("只读账户应能查看已授权模块 %d %s", code, body)
 	}
 }
