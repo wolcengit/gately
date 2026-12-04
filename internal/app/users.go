@@ -21,7 +21,19 @@ import (
 // 管理员与 API 令牌（自带权限范围，上下文中没有角色）不受影响。
 func (a *App) roleGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if auth.RoleFromContext(r.Context()) == auth.RoleUser {
+		role := auth.RoleFromContext(r.Context())
+		// 把服务端判定的身份与模块授权随每个接口响应回传：前端据此与 roleGuard 保持同源。
+		// 即使 /api/session 响应异常、被缓存或管理员刚调整授权，界面也会在下一次接口响应后
+		// 按真实授权渲染，不会出现写按钮可点但请求必然被拒绝的情况。
+		switch role {
+		case auth.RoleAdmin:
+			w.Header().Set("X-Gately-Role", role)
+			w.Header().Set("X-Gately-Scopes", "")
+		case auth.RoleUser:
+			w.Header().Set("X-Gately-Role", role)
+			w.Header().Set("X-Gately-Scopes", strings.Join(auth.UserScopesFromContext(r.Context()), ","))
+		}
+		if role == auth.RoleUser {
 			need := apitoken.Required(r.Method, r.URL.Path)
 			switch {
 			case need == apitoken.Denied:

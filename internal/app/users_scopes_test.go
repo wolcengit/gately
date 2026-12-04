@@ -291,3 +291,58 @@ func TestReadonlyAccountRejectsAllModuleWrites(t *testing.T) {
 		t.Errorf("只读账户应能查看已授权模块 %d %s", code, body)
 	}
 }
+
+// 接口响应回传当前身份的角色与授权，前端据此与后端保持同源：
+// 即使 /api/session 响应异常或被缓存，界面也会在下一次接口响应后按真实授权渲染。
+func TestSessionScopeHeaders(t *testing.T) {
+	_, srv, admin := loginApp(t)
+	if code, body := doJSON(t, admin, "POST", srv.URL+"/api/account/users", map[string]any{
+		"username": "headers", "password": "tide-Lamp-47-oak", "scopes": []string{"portforward:read"},
+	}); code != 200 {
+		t.Fatalf("创建只读账户失败 %d %s", code, body)
+	}
+	jar, _ := cookiejar.New(nil)
+	user := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if code, body := doJSON(t, user, "POST", srv.URL+"/api/login", map[string]string{"username": "headers", "password": "tide-Lamp-47-oak"}); code != 200 {
+		t.Fatalf("登录失败 %d %s", code, body)
+	}
+
+	resp, err := user.Get(srv.URL + "/api/session")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := resp.Header.Get("X-Gately-Role"); got != "user" {
+		t.Errorf("会话响应角色 = %q，期望 user", got)
+	}
+	if got := resp.Header.Get("X-Gately-Scopes"); got != "portforward:read" {
+		t.Errorf("会话响应授权 = %q，期望 portforward:read", got)
+	}
+	_ = resp.Body.Close()
+
+	// 被拒绝的写请求同样带回授权，前端据此把误判为可写的界面立即校正为只读
+	req, _ := http.NewRequest("POST", srv.URL+"/api/portforward/rules", bytes.NewBufferString("{}"))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err = user.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != 403 {
+		t.Errorf("只读账户写请求应返回 403，实际 %d", resp.StatusCode)
+	}
+	if got := resp.Header.Get("X-Gately-Scopes"); got != "portforward:read" {
+		t.Errorf("403 响应授权 = %q，期望仍带回 portforward:read", got)
+	}
+	_ = resp.Body.Close()
+
+	resp, err = admin.Get(srv.URL + "/api/session")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := resp.Header.Get("X-Gately-Role"); got != "admin" {
+		t.Errorf("管理员响应角色 = %q，期望 admin", got)
+	}
+	if got := resp.Header.Get("X-Gately-Scopes"); got != "" {
+		t.Errorf("管理员响应授权应为空，实际 %q", got)
+	}
+	_ = resp.Body.Close()
+}
