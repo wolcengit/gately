@@ -4,10 +4,10 @@
       <CompactToggle v-model="compact" />
       <ListTools v-if="canWrite" :gl="gl" :placeholder="t('portForward.filterPlaceholder')" />
       <el-button v-if="canWrite" :icon="SlidersHorizontal" @click="openSettings">{{ t('portForward.globalSettings') }}</el-button>
-      <el-button type="primary" :icon="Plus" :disabled="!canWrite" @click="openEditor()">{{ t('portForward.addRule') }}</el-button>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openEditor()">{{ t('portForward.addRule') }}</el-button>
     </PageHeader>
 
-    <!-- 只读授权时明确说明原因：新增、编辑、复制、删除按钮置为禁用，其它写入口隐藏，不会出现「点了才提示无权限」 -->
+    <!-- 只读授权时明确说明原因：新增、编辑、复制、删除等写按钮一律不渲染，不会出现「点了才提示无权限」 -->
     <el-alert v-if="!canWrite" type="info" :title="t('common.readonlyDenied')" :closable="false" show-icon class="block-gap">
       <!-- 显示前端实际读到的身份与授权，便于确认界面是否与服务端同源 -->
       <div class="readonly-meta">{{ sessionRole }} · {{ sessionScopes.join(', ') || '-' }}</div>
@@ -68,16 +68,14 @@
         <template v-if="sorting && canWrite" #actions>
           <SortMoves :gl="gl" :it="it" />
         </template>
-        <template v-else #actions>
-          <el-button text size="small" :icon="Pencil" :disabled="!canWrite" @click="openEditor(it.item)">{{ t('common.edit') }}</el-button>
-          <el-button text size="small" :icon="CopyPlus" :disabled="!canWrite" @click="openEditor(it.item, true)">{{ t('common.duplicate') }}</el-button>
-          <!-- 只读时不渲染确认气泡，只保留禁用按钮，避免删除确认框仍可弹出 -->
-          <el-popconfirm v-if="canWrite" :title="t('portForward.deleteConfirm')" @confirm="remove(it.item)">
+        <template v-else-if="canWrite" #actions>
+          <el-button text size="small" :icon="Pencil" @click="openEditor(it.item)">{{ t('common.edit') }}</el-button>
+          <el-button text size="small" :icon="CopyPlus" @click="openEditor(it.item, true)">{{ t('common.duplicate') }}</el-button>
+          <el-popconfirm :title="t('portForward.deleteConfirm')" @confirm="remove(it.item)">
             <template #reference>
               <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
             </template>
           </el-popconfirm>
-          <el-button v-else text size="small" type="danger" :icon="Trash2" disabled>{{ t('common.delete') }}</el-button>
         </template>
       </EntityCard>
       </template>

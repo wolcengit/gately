@@ -155,20 +155,21 @@ test('moduleReadonly 直接按模块授权判定，不依赖当前路由', () =>
   assert.equal(nav.moduleReadonly('ddns'), true)
 })
 
-test('端口转发只读账户的新增、编辑、复制、删除按钮保持可见但禁用', () => {
+test('端口转发只读账户不显示任何写操作入口', () => {
   const src = readFileSync(new URL('../src/views/PortForward.vue', import.meta.url), 'utf8')
   assert.match(src, /import \{ isReadonly, moduleReadonly, sessionRole, sessionScopes \} from '\.\.\/nav'/)
   assert.match(src, /const readonlyView = computed\(\(\) => isReadonly\.value \|\| moduleReadonly\('portforward'\)\)/)
   assert.match(src, /const canWrite = computed\(\(\) => !readonlyView\.value\)/)
-  // 四个主要操作按钮在只读时保留可见但置灰不可操作，而不是隐藏
-  assert.match(src, /<el-button type="primary" :icon="Plus" :disabled="!canWrite" @click="openEditor\(\)"/)
-  assert.match(src, /<template v-else #actions>/)
-  assert.match(src, /<el-button text size="small" :icon="Pencil" :disabled="!canWrite" @click="openEditor\(it\.item\)"/)
-  assert.match(src, /<el-button text size="small" :icon="CopyPlus" :disabled="!canWrite" @click="openEditor\(it\.item, true\)"/)
-  // 删除按钮只读时不渲染确认气泡，只显示禁用按钮，避免删除确认框仍可弹出
-  assert.match(src, /<el-popconfirm v-if="canWrite"[^>]*@confirm="remove\(it\.item\)"/)
-  assert.match(src, /<el-button v-else text size="small" type="danger" :icon="Trash2" disabled/)
-  // 其余写入口仍然隐藏
+  // 新增、编辑、复制、删除四个按钮在只读时完全不渲染，而不是置灰或隐藏单个按钮
+  assert.match(src, /<el-button v-if="canWrite" type="primary" :icon="Plus" @click="openEditor\(\)"/)
+  assert.match(src, /<template v-else-if="canWrite" #actions>/)
+  assert.match(src, /<el-button text size="small" :icon="Pencil" @click="openEditor\(it\.item\)"/)
+  assert.match(src, /<el-button text size="small" :icon="CopyPlus" @click="openEditor\(it\.item, true\)"/)
+  assert.match(src, /<el-popconfirm :title="t\('portForward\.deleteConfirm'\)" @confirm="remove\(it\.item\)">/)
+  // 不允许残留「可见但禁用」的兜底按钮或按 canWrite 切换 disabled 的写法
+  assert.doesNotMatch(src, /:disabled="!canWrite"/, '只读按钮必须不渲染，不能只置灰')
+  assert.doesNotMatch(src, /<el-button v-else[^>]*disabled/, '不能保留只读时的禁用删除按钮')
+  // 其余写入口同样隐藏
   assert.match(src, /<ListTools v-if="canWrite"/)
   assert.match(src, /<el-button v-if="canWrite" :icon="SlidersHorizontal" @click="openSettings"/)
   assert.match(src, /<el-switch v-else-if="canWrite"/)
