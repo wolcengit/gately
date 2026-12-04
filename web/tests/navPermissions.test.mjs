@@ -155,16 +155,23 @@ test('moduleReadonly 直接按模块授权判定，不依赖当前路由', () =>
   assert.equal(nav.moduleReadonly('ddns'), true)
 })
 
-test('端口转发只读账户不显示任何写操作入口', () => {
+test('端口转发只读账户的新增、编辑、复制、删除按钮保持可见但禁用', () => {
   const src = readFileSync(new URL('../src/views/PortForward.vue', import.meta.url), 'utf8')
-  assert.match(src, /import \{ isReadonly, moduleReadonly \} from '\.\.\/nav'/)
+  assert.match(src, /import \{ isReadonly, moduleReadonly, sessionRole, sessionScopes \} from '\.\.\/nav'/)
   assert.match(src, /const readonlyView = computed\(\(\) => isReadonly\.value \|\| moduleReadonly\('portforward'\)\)/)
   assert.match(src, /const canWrite = computed\(\(\) => !readonlyView\.value\)/)
+  // 四个主要操作按钮在只读时保留可见但置灰不可操作，而不是隐藏
+  assert.match(src, /<el-button type="primary" :icon="Plus" :disabled="!canWrite" @click="openEditor\(\)"/)
+  assert.match(src, /<template v-else #actions>/)
+  assert.match(src, /<el-button text size="small" :icon="Pencil" :disabled="!canWrite" @click="openEditor\(it\.item\)"/)
+  assert.match(src, /<el-button text size="small" :icon="CopyPlus" :disabled="!canWrite" @click="openEditor\(it\.item, true\)"/)
+  // 删除按钮只读时不渲染确认气泡，只显示禁用按钮，避免删除确认框仍可弹出
+  assert.match(src, /<el-popconfirm v-if="canWrite"[^>]*@confirm="remove\(it\.item\)"/)
+  assert.match(src, /<el-button v-else text size="small" type="danger" :icon="Trash2" disabled/)
+  // 其余写入口仍然隐藏
   assert.match(src, /<ListTools v-if="canWrite"/)
   assert.match(src, /<el-button v-if="canWrite" :icon="SlidersHorizontal" @click="openSettings"/)
-  assert.match(src, /<el-button v-if="canWrite" type="primary" :icon="Plus" @click="openEditor\(\)"/)
   assert.match(src, /<el-switch v-else-if="canWrite"/)
-  assert.match(src, /<template v-else-if="canWrite" #actions>/)
   assert.match(src, /<LogCard url="\/api\/portforward\/logs" :clearable="canWrite"/)
   assert.match(src, /<el-alert v-if="!canWrite"[^>]*common\.readonlyDenied/)
   assert.match(src, /async function save\(\) \{\s*if \(!canWrite\.value\) return/)
@@ -172,4 +179,23 @@ test('端口转发只读账户不显示任何写操作入口', () => {
   // 新增、编辑、复制、删除、启停与设置等写函数全部接入守卫，避免残留事件发出必然失败的请求
   const guards = [...src.matchAll(/if \(!canWrite\.value\) return/g)]
   assert.ok(guards.length >= 8, `写操作守卫数量不足: ${guards.length}`)
+})
+
+// 前端会话状态必须与后端 roleGuard 同源：异常响应不能默认管理员，
+// 每个接口响应回传的授权都要即时校正，只读页面还要能看到实际读到的身份与授权。
+test('会话状态与后端同源：异常响应保守处理、响应头持续校正', () => {
+  const router = readFileSync(new URL('../src/router.ts', import.meta.url), 'utf8')
+  const layout = readFileSync(new URL('../src/views/Layout.vue', import.meta.url), 'utf8')
+  const api = readFileSync(new URL('../src/api.ts', import.meta.url), 'utf8')
+  const guard = readFileSync(new URL('../src/readonlyGuard.ts', import.meta.url), 'utf8')
+  const pf = readFileSync(new URL('../src/views/PortForward.vue', import.meta.url), 'utf8')
+  assert.doesNotMatch(router, /\?\? 'admin'/, '会话响应缺字段时不能默认当成管理员')
+  assert.doesNotMatch(layout, /\?\? 'admin'/, 'Layout 读取会话也不能默认当成管理员')
+  assert.match(router, /cache: 'no-store'/, '/api/session 必须禁用缓存')
+  assert.match(router, /s\.role === 'admin' \|\| s\.role === 'user' \? s\.role : ''/)
+  assert.match(guard, /export function syncSessionFromHeaders/)
+  const syncs = [...api.matchAll(/syncSessionFromHeaders\(resp\)/g)]
+  assert.ok(syncs.length >= 2, 'request 与 getIfChanged 都要同步响应头')
+  assert.match(router, /syncSessionFromHeaders\(resp\)/, '首次进入页面的会话请求也要同步响应头')
+  assert.match(pf, /readonly-meta[^>]*>.*sessionRole.*sessionScopes/, '只读提示条应显示会话摘要')
 })

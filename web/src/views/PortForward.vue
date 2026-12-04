@@ -4,11 +4,14 @@
       <CompactToggle v-model="compact" />
       <ListTools v-if="canWrite" :gl="gl" :placeholder="t('portForward.filterPlaceholder')" />
       <el-button v-if="canWrite" :icon="SlidersHorizontal" @click="openSettings">{{ t('portForward.globalSettings') }}</el-button>
-      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openEditor()">{{ t('portForward.addRule') }}</el-button>
+      <el-button type="primary" :icon="Plus" :disabled="!canWrite" @click="openEditor()">{{ t('portForward.addRule') }}</el-button>
     </PageHeader>
 
-    <!-- 只读授权时明确说明原因：写按钮不显示、也不会出现「点了才提示无权限」 -->
-    <el-alert v-if="!canWrite" type="info" :title="t('common.readonlyDenied')" :closable="false" show-icon class="block-gap" />
+    <!-- 只读授权时明确说明原因：新增、编辑、复制、删除按钮置为禁用，其它写入口隐藏，不会出现「点了才提示无权限」 -->
+    <el-alert v-if="!canWrite" type="info" :title="t('common.readonlyDenied')" :closable="false" show-icon class="block-gap">
+      <!-- 显示前端实际读到的身份与授权，便于确认界面是否与服务端同源 -->
+      <div class="readonly-meta">{{ sessionRole }} · {{ sessionScopes.join(', ') || '-' }}</div>
+    </el-alert>
 
     <ModuleBanner v-if="canWrite && settings && !settings.enable" :title="t('portForward.moduleOffTitle')" :loading="enabling" @enable="enableModule" />
 
@@ -62,17 +65,19 @@
         <Field v-if="it.item.ipDenyList?.length || it.item.ipDenySets?.length" :label="t('ipAccessEditor.ipDeny')" mono>{{ (it.item.ipDenyList?.length ?? 0) + (it.item.ipDenySets?.length ?? 0) }}</Field>
         <Field v-if="it.item.knock" :label="t('ipAccessEditor.knock')">{{ knockRuleName(it.item.knock) }}</Field>
         <Field v-if="it.item.stats.denied" :label="t('ipAccessEditor.denied')" mono>{{ it.item.stats.denied }}</Field>
-        <template v-if="sorting" #actions>
+        <template v-if="sorting && canWrite" #actions>
           <SortMoves :gl="gl" :it="it" />
         </template>
-        <template v-else-if="canWrite" #actions>
-          <el-button text size="small" :icon="Pencil" @click="openEditor(it.item)">{{ t('common.edit') }}</el-button>
-          <el-button text size="small" :icon="CopyPlus" @click="openEditor(it.item, true)">{{ t('common.duplicate') }}</el-button>
-          <el-popconfirm :title="t('portForward.deleteConfirm')" @confirm="remove(it.item)">
+        <template v-else #actions>
+          <el-button text size="small" :icon="Pencil" :disabled="!canWrite" @click="openEditor(it.item)">{{ t('common.edit') }}</el-button>
+          <el-button text size="small" :icon="CopyPlus" :disabled="!canWrite" @click="openEditor(it.item, true)">{{ t('common.duplicate') }}</el-button>
+          <!-- 只读时不渲染确认气泡，只保留禁用按钮，避免删除确认框仍可弹出 -->
+          <el-popconfirm v-if="canWrite" :title="t('portForward.deleteConfirm')" @confirm="remove(it.item)">
             <template #reference>
               <el-button text size="small" type="danger" :icon="Trash2">{{ t('common.delete') }}</el-button>
             </template>
           </el-popconfirm>
+          <el-button v-else text size="small" type="danger" :icon="Trash2" disabled>{{ t('common.delete') }}</el-button>
         </template>
       </EntityCard>
       </template>
@@ -177,7 +182,7 @@
 </template>
 
 <script setup lang="ts">
-import { isReadonly, moduleReadonly } from '../nav'
+import { isReadonly, moduleReadonly, sessionRole, sessionScopes } from '../nav'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
@@ -585,5 +590,10 @@ onMounted(() => {
 }
 .detail {
   color: var(--el-color-warning);
+}
+.readonly-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.65;
 }
 </style>
