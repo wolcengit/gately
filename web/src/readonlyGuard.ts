@@ -1,5 +1,20 @@
 // 只读账户的写请求防护：与后端 roleGuard 共用同一套会话授权判定。
-import { scopeLevel, sessionRole } from './nav'
+import { scopeLevel, sessionRole, sessionScopes } from './nav'
+
+// syncSessionFromHeaders 用后端在每个 /api 响应里回传的身份与授权校正前端会话状态。
+// 后端 roleGuard 与写权限判定用的是同一份数据，因此这是权威来源：/api/session 响应异常、
+// 被缓存或管理员中途调整授权时，界面在下一次接口响应后就会按真实授权禁用/隐藏写操作。
+export function syncSessionFromHeaders(resp: Response): void {
+  const role = resp.headers.get('X-Gately-Role')
+  if (role !== 'admin' && role !== 'user') {
+    return
+  }
+  sessionRole.value = role
+  sessionScopes.value = (resp.headers.get('X-Gately-Scopes') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
 
 // 账号自身操作不属于模块写：登录、登出、修改自己的密码与界面语言、会话管理始终放行，
 // 否则普通账户即使只有只读授权也会无法退出登录或保存个人偏好。

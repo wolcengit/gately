@@ -1,7 +1,7 @@
 // 管理 API 封装：会话通过 HttpOnly Cookie 维持，401 时跳转登录页。
 import router from './router'
 import { i18n, t } from './i18n'
-import { readonlyBlocked } from './readonlyGuard'
+import { readonlyBlocked, syncSessionFromHeaders } from './readonlyGuard'
 import { afterConfirmWrite, beginHold, confirmHeaderFor, confirmState, isProtectedWrite } from './configConfirm'
 import { askRisk, checkAccess } from './accessPath'
 
@@ -52,6 +52,8 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   let resp: Response
   try {
     resp = await fetch(url, init)
+    // 后端在每个响应里回传当前身份的角色与授权，先同步再处理错误，保证界面与服务端同源
+    syncSessionFromHeaders(resp)
   } catch (e) {
     // 保存的响应可能因监听重启、连接被切断而丢失，配置却已改动
     if (needConfirm) {
@@ -111,6 +113,7 @@ export async function getIfChanged<T>(url: string, etag: string): Promise<Condit
     headers['If-None-Match'] = etag
   }
   const resp = await fetch(url, { method: 'GET', credentials: 'same-origin', headers })
+  syncSessionFromHeaders(resp)
   if (resp.status === 304) {
     return { status: 304, etag: resp.headers.get('ETag') ?? etag, data: null }
   }

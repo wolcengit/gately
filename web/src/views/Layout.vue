@@ -254,9 +254,13 @@ onBeforeUnmount(() => {
 async function loadSession() {
   const s = await api.get<{ username: string; role?: string; scopes?: string[]; disabledModules?: string[]; absentModules?: string[]; passwordIssue?: '' | 'default' | 'weak' }>('/api/session')
   username.value = s.username
-  role.value = s.role ?? 'admin'
+  // api.ts 已用响应头（与后端 roleGuard 同源）同步会话状态，优先保留该权威值；
+  // 老版本服务端没有响应头时才用响应体，且异常角色一律按「未就绪」处理，绝不默认管理员。
+  role.value = sessionRole.value || (s.role === 'admin' || s.role === 'user' ? s.role : '')
   sessionRole.value = role.value
-  sessionScopes.value = s.scopes ?? []
+  if (!sessionScopes.value.length) {
+    sessionScopes.value = Array.isArray(s.scopes) ? s.scopes : []
+  }
   passwordIssue.value = s.passwordIssue ?? ''
   disabledModules.value = s.disabledModules ?? []
   absentModules.value = s.absentModules ?? []

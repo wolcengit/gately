@@ -2,6 +2,7 @@ import { watch } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { i18n, t } from './i18n'
 import { absentModules, currentPath, disabledModules, fallbackPath, pathEnabled, sessionRole, sessionScopes } from './nav'
+import { syncSessionFromHeaders } from './readonlyGuard'
 import { firstTab, legacyRoutes } from './navRoutes'
 // 汇总页外壳按需加载，与其他页面一致
 const Hub = () => import('./views/Hub.vue')
@@ -126,7 +127,7 @@ let sessionChecked = false
 async function hasSession(): Promise<boolean> {
   try {
     // 直接用 fetch：api.ts 依赖本模块，这里引用它会形成循环依赖；子路径前缀由 basePath.ts 统一补上
-    const resp = await fetch('/api/session', { credentials: 'same-origin' })
+    const resp = await fetch('/api/session', { credentials: 'same-origin', cache: 'no-store' })
     // 只有明确的 401 视为未登录，网络错误等交给页面自身的接口处理
     if (resp.status === 401) {
       return false
@@ -136,12 +137,16 @@ async function hasSession(): Promise<boolean> {
       // （如刷新 #/settings）时，路由守卫即可跳回总览，避免页面先挂载、请求接口得到 403
       const s = (await resp.json().catch(() => null)) as { role?: string; scopes?: string[]; disabledModules?: string[]; absentModules?: string[] } | null
       if (s) {
-        sessionRole.value = s.role ?? 'admin'
-        sessionScopes.value = s.scopes ?? []
+        // 会话响应缺字段或格式异常时保守按「未就绪」处理：isReadonly 会禁用写按钮。
+        // 不能默认当成管理员，否则只读账户会看到可点却必然被后端拒绝的按钮。
+        sessionRole.value = s.role === 'admin' || s.role === 'user' ? s.role : ''
+        sessionScopes.value = Array.isArray(s.scopes) ? s.scopes : []
         disabledModules.value = s.disabledModules ?? []
         absentModules.value = s.absentModules ?? []
       }
     }
+    // 响应头里的授权由后端 roleGuard 下发，优先于响应体：响应体被代理改写或缓存时仍能校正
+    syncSessionFromHeaders(resp)
     return true
   } catch {
     return true

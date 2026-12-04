@@ -103,3 +103,26 @@ test('判定与当前页面无关：公开页面不会误拦已授权的写操�
   assert.equal(guard.readonlyBlocked('POST', '/api/webservice/listeners'), false)
   assert.equal(guard.readonlyBlocked('POST', '/api/ddns/tasks'), true, '未授权模块仍被拦截')
 })
+
+test('接口响应回传的身份与授权会同步到会话状态', () => {
+  nav.sessionRole.value = 'admin'
+  nav.sessionScopes.value = []
+  guard.syncSessionFromHeaders(
+    new Response('{}', { headers: { 'X-Gately-Role': 'user', 'X-Gately-Scopes': 'portforward:read, ddns:write' } }),
+  )
+  assert.equal(nav.sessionRole.value, 'user')
+  assert.deepEqual(nav.sessionScopes.value, ['portforward:read', 'ddns:write'])
+  assert.equal(guard.readonlyBlocked('POST', '/api/portforward/rules'), true, '同步后只读模块的写请求应立即被拦截')
+  assert.equal(guard.readonlyBlocked('POST', '/api/ddns/tasks'), false, '已授权写权限的模块仍放行')
+
+  // 管理员响应会纠正误判，授权清空
+  guard.syncSessionFromHeaders(new Response('{}', { headers: { 'X-Gately-Role': 'admin', 'X-Gately-Scopes': '' } }))
+  assert.equal(nav.sessionRole.value, 'admin')
+  assert.deepEqual(nav.sessionScopes.value, [])
+
+  // 缺少响应头或角色非法时保持现状，避免被注入的头部污染
+  guard.syncSessionFromHeaders(new Response('{}', { headers: { 'X-Gately-Role': 'stranger' } }))
+  guard.syncSessionFromHeaders(new Response('{}'))
+  assert.equal(nav.sessionRole.value, 'admin')
+  assert.deepEqual(nav.sessionScopes.value, [])
+})
